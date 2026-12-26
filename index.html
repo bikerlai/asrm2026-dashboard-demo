@@ -1,0 +1,3146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tools Dashboard</title>
+
+  <style>
+    /* ==========================================================
+       1. Design tokens
+       Change colors, spacing and radii here; everything else
+       reads from these variables. Dark mode follows the OS.
+       ========================================================== */
+    :root {
+      --bg:          #f5f6f8;
+      --surface:     #ffffff;
+      --border:      #e3e6eb;
+      --text:        #1c1f24;
+      --text-muted:  #626a76;
+      --accent:      #3b6ef5;
+      --accent-soft: #e8eefe;
+      --danger:      #d93636;   /* used for the "time's up" alert */
+      --danger-soft: #fdecec;
+      --success:     #1f8a4c;   /* used for the "check complete" stamp */
+      --success-soft:#e6f4ec;
+      --warning:     #9a5b00;   /* used for "mosaic" and for flagged rows */
+      --warning-soft:#fdf3e1;
+
+      --radius:     12px;
+      --gap:         20px;
+      --shadow:      0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
+      --shadow-hover:0 4px 16px rgba(0, 0, 0, 0.08);
+
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:          #14161a;
+        --surface:     #1d2026;
+        --border:      #2c3038;
+        --text:        #e8eaee;
+        --text-muted:  #9aa1ad;
+        --accent:      #7d9cff;
+        --accent-soft: #252d45;
+        --danger:      #ff6b6b;
+        --danger-soft: #3a1f22;
+        --success:     #4cc47f;
+        --success-soft:#1b2e23;
+        --warning:     #f0b54a;
+        --warning-soft:#3a2e17;
+        --shadow:     none;
+        --shadow-hover:0 4px 16px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    /* ==========================================================
+       2. Base layout
+       ========================================================== */
+    * { box-sizing: border-box; }
+
+    /* Make the hidden attribute win over any display rule below */
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* ==========================================================
+       3. Title bar
+       ========================================================== */
+    .title-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      padding: 16px 32px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-bar h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .title-bar .tool-count {
+      margin-left: auto;          /* pushes the count to the right edge */
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    /* Top menu (Dashboard | Blog). The same rules are in blog.html. */
+    .top-nav {
+      display: flex;
+      gap: 4px;
+    }
+
+    .top-nav a {
+      padding: 6px 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: 8px;
+    }
+
+    .top-nav a:hover { color: var(--text); background: var(--bg); }
+
+    .top-nav a[aria-current="page"] {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .top-nav a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================
+       4. Card grid
+       auto-fill + minmax makes the grid responsive with no
+       media queries: cards wrap as the window narrows.
+       ========================================================== */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: var(--gap);
+    }
+
+    /* ==========================================================
+       5. Tool card
+       ========================================================== */
+    .tool-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: box-shadow 0.15s ease, transform 0.15s ease;
+    }
+
+    .tool-card:hover {
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+
+    .tool-card .icon {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      font-size: 1.25rem;
+    }
+
+    .tool-card h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .tool-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .tool-card button {
+      align-self: flex-start;
+      padding: 8px 16px;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* A simple tool's "Open" button sits at the bottom of its card */
+    .tool-card > button { margin-top: auto; }
+
+    .tool-card button:hover   { filter: brightness(1.1); }
+    .tool-card button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================
+       6. Form controls inside cards (used by interactive tools)
+       ========================================================== */
+    .tool-body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .tool-card select,
+    .tool-card input,
+    .tool-card textarea {
+      width: 100%;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .tool-card textarea {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    .tool-card select:focus,
+    .tool-card input:focus,
+    .tool-card textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+      border-color: transparent;
+    }
+
+    /* The small ⇅ glyph between the two value fields */
+    .converter-swap {
+      align-self: center;
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    /* ==========================================================
+       7. Countdown timer tool
+       ========================================================== */
+    .timer-inputs {
+      display: grid;
+      grid-template-columns: 90px 1fr;   /* narrow minutes, wide label */
+      gap: 8px;
+    }
+
+    .timer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .timer-empty {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .timer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .timer-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .timer-label {
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    .timer-time {
+      flex-shrink: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;   /* digits don't jiggle */
+    }
+
+    /* Thin bar showing how much time is left */
+    .timer-progress {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .timer-progress span {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .timer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Secondary (outlined) buttons for each timer row */
+    .timer-actions button {
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .timer-actions button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .timer.is-paused .timer-time { color: var(--text-muted); }
+
+    /* Time's up: red row that pulses until it is reset or removed */
+    .timer.is-done {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      animation: timer-pulse 1s ease-in-out infinite;
+    }
+
+    .timer.is-done .timer-time            { color: var(--danger); }
+    .timer.is-done .timer-progress span   { background: var(--danger); }
+
+    @keyframes timer-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 transparent; }
+      50%      { box-shadow: 0 0 0 4px var(--danger); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .timer.is-done { animation: none; box-shadow: 0 0 0 3px var(--danger); }
+    }
+
+    /* Hidden visually but read by screen readers */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ==========================================================
+       8. Text translator tool
+       ========================================================== */
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Outlined button; works on <button> and on <a> */
+    .tool-card .btn-secondary {
+      display: inline-block;
+      padding: 8px 14px;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      text-decoration: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tool-card button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: none;
+    }
+
+    /* Status line used by every tool that talks to the local helper */
+    .helper-status {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .helper-status.is-error { color: var(--danger); }
+
+    /* ==========================================================
+       9. Cycle milestone calculator
+       ========================================================== */
+    .milestone-list {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .milestone {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      background: var(--bg);
+    }
+
+    .milestone + .milestone { border-top: 1px solid var(--border); }
+
+    /* The row matching the date you typed in */
+    .milestone.is-start { background: var(--accent-soft); }
+
+    .milestone-name {
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .milestone-detail,
+    .milestone-weekday {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .milestone-when {
+      flex-shrink: 0;
+      text-align: right;
+    }
+
+    .milestone-date {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .milestone-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================
+       10. Double-witnessing checklist
+       ========================================================== */
+    .witness-progress {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .witness-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    /* Each step is one big clickable label */
+    .witness-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .witness-step.is-checked { border-color: var(--success); }
+
+    /* Undo the full-width text-input styling for checkboxes */
+    .tool-card input[type="checkbox"] {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      margin: 1px 0 0;
+      padding: 0;
+      accent-color: var(--success);
+      cursor: inherit;
+    }
+
+    .tool-card input[type="checkbox"]:focus { outline: none; }
+    .tool-card input[type="checkbox"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Once the check is complete the boxes are locked until Reset */
+    .witness-step.is-locked { cursor: default; }
+
+    .witness-stamp {
+      padding: 10px 12px;
+      color: var(--success);
+      background: var(--success-soft);
+      border: 2px solid var(--success);
+      border-radius: 8px;
+    }
+
+    .witness-stamp strong { display: block; }
+
+    .witness-stamp-time {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .field-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .form-error {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--danger);
+    }
+
+    /* ==========================================================
+       11. PGT-A report extractor
+       ========================================================== */
+    /* A card that spans the whole width of the grid (for tables) */
+    .tool-card.is-wide { grid-column: 1 / -1; }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+    }
+
+    .stat-tile {
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .stat-value {
+      display: block;
+      font-size: 1.4rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .stat-tile.is-euploid  .stat-value { color: var(--success); }
+    .stat-tile.is-mosaic   .stat-value { color: var(--warning); }
+    .stat-tile.is-aneuploid .stat-value { color: var(--danger); }
+
+    /* Lets a wide table scroll sideways on a narrow screen */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    .data-table th,
+    .data-table td {
+      padding: 6px 10px;
+      text-align: left;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .data-table th {
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg);
+    }
+
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .data-table td.is-number { font-variant-numeric: tabular-nums; }
+
+    /* Rows where the rule check disagreed with Claude */
+    .data-table tr.is-flagged td { background: var(--warning-soft); }
+
+    .result-badge {
+      display: inline-block;
+      padding: 1px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 999px;
+    }
+
+    .result-badge.is-euploid   { color: var(--success); background: var(--success-soft); }
+    .result-badge.is-mosaic    { color: var(--warning); background: var(--warning-soft); }
+    .result-badge.is-aneuploid { color: var(--danger);  background: var(--danger-soft); }
+
+    .warning-list {
+      margin: 0;
+      padding: 8px 12px 8px 28px;
+      font-size: 0.85rem;
+      background: var(--warning-soft);
+      border: 1px solid var(--warning);
+      border-radius: 8px;
+    }
+
+    /* ==========================================================
+       12. Egg retrieval & trigger instruction sheet (取卵與破卵針衛教單)
+       The sheet itself always looks like paper (white, black
+       text, red warnings), in dark mode too, so the screen
+       matches the printout.
+       ========================================================== */
+    .staff-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 16px;
+      background: var(--warning-soft);
+      border: 2px dashed var(--warning);
+      border-radius: 10px;
+    }
+
+    .staff-box h3 { margin: 0; font-size: 0.95rem; color: var(--warning); }
+
+    .staff-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .staff-warnings {
+      margin: 0;
+      padding: 8px 12px 8px 28px;
+      font-size: 0.85rem;
+      color: var(--danger);
+      background: var(--surface);
+      border: 1px solid var(--danger);
+      border-radius: 8px;
+    }
+
+    .edu-sheet {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 36px;
+      font-family: "PMingLiU", "新細明體", "MingLiU", "Microsoft JhengHei", serif;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #000;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      box-shadow: var(--shadow);
+    }
+
+    /* A table only so the 病歷號／姓名 header repeats on each printed page */
+    .edu-frame { width: 100%; border-collapse: collapse; }
+    .edu-frame td { padding: 0; }
+
+    .edu-header {
+      display: flex;
+      justify-content: flex-end;
+      gap: 28px;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #000;
+    }
+
+    .edu-sheet h3 { margin: 14px 0 2px; font-size: 1.05em; font-weight: 700; }
+
+    /* 新細明體 has no bold style, so bold is drawn with a thin outline
+       (otherwise it would print as plain text). */
+    .edu-sheet h3,
+    .edu-sheet b { -webkit-text-stroke: 0.45px currentColor; }
+
+    /* Header values: inputs on screen, plain text when printed
+       (inputs lose their values in the header repeated on page 2). */
+    .edu-header .print-value { display: none; }
+    .edu-sheet p,
+    .tool-card .edu-sheet p { margin: 2px 0; font-size: inherit; color: #000; }
+    .edu-sheet ol,
+    .edu-sheet ul { margin: 2px 0; padding-left: 2.2em; }
+    .edu-sheet li { margin: 1px 0; }
+    .edu-sheet .cb-line { margin: 2px 0; padding-left: 0.2em; }
+    .edu-sheet label { cursor: pointer; }
+    .edu-sheet .red { color: #f00; }
+    .edu-sheet .shade { background: #d6d3d3; }
+
+    /* Fill-in blanks: an underline, like the ___ in the Word file */
+    .tool-card .edu-sheet input.blank {
+      width: 3em;
+      margin: 0 1px;
+      padding: 0 2px;
+      font: inherit;
+      color: #000;
+      text-align: center;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid #000;
+      border-radius: 0;
+    }
+
+    .tool-card .edu-sheet input.blank:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: #000;
+    }
+
+    .edu-sheet input.w1  { width: 1.7em !important; }
+    .edu-sheet input.w2  { width: 2.3em !important; }
+    .edu-sheet input.w3  { width: 3em !important; }
+    .edu-sheet input.w4  { width: 3.8em !important; }
+    .edu-sheet input.w5  { width: 4.6em !important; }
+    .edu-sheet input.w10 { width: 9em !important; }
+    .edu-sheet input.w14 { width: 13em !important; }
+
+    .tool-card .edu-sheet input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin: 0 2px 0 0;
+      vertical-align: -2px;
+      accent-color: #222;
+    }
+
+    /* ----- Parts used by the embryo transfer sheet (植入衛教單) ----- */
+    .edu-sheet u { text-decoration: underline; }
+
+    /* A blank filled from a date/time picker (e.g. the ___ in ___月___日).
+       Shows the value, or an empty underline. */
+    .edu-sheet .slot {
+      display: inline-block;
+      min-width: 1.9em;
+      padding: 0 3px;
+      line-height: 1.25;
+      text-align: center;
+      border-bottom: 1px solid #000;
+      cursor: pointer;
+    }
+    .edu-sheet .slot.wide { min-width: 3.4em; }
+
+    /* The small calendar/clock button that opens a picker (screen only).
+       Only its icon is shown; the value appears in the slots. */
+    .tool-card .edu-sheet input.picker {
+      width: 1.9em;
+      height: 1.45em;
+      margin: 0 2px;
+      padding: 0;
+      color: transparent;
+      vertical-align: -0.2em;
+      background: #eef2ff;
+      border: 1px solid #b9c3e6;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .edu-sheet input.picker::-webkit-datetime-edit { display: none; }
+    .edu-sheet input.picker::-webkit-calendar-picker-indicator {
+      margin: 0 auto;
+      padding: 0;
+      cursor: pointer;
+    }
+    .edu-sheet input.picker:focus-visible { outline: 2px solid var(--accent); }
+
+    /* Circle-one choices (上午/下午, AM/PM, injection place) */
+    .edu-sheet .choice {
+      padding: 0 3px;
+      border: 1.5px solid transparent;
+      border-radius: 999px;
+      white-space: nowrap;   /* a circle split over two lines looks broken */
+      cursor: pointer;
+    }
+    .edu-sheet .choice:hover { background: #eef2ff; }
+    .edu-sheet .choice.is-on { border-color: currentColor; }
+    .edu-sheet .choice:focus-visible { outline: 2px solid var(--accent); }
+
+    .edu-sheet .indent { padding-left: 2.2em; }
+    .edu-sheet .heading-line { margin-top: 14px; }
+    .edu-sheet b.heading { font-size: 1.05em; }
+
+    /* A section left out of the printout: faded on screen */
+    .edu-sheet .omit-print {
+      opacity: 0.4;
+      outline: 1px dashed #999;
+      outline-offset: 4px;
+    }
+
+    .staff-choice {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    .staff-choice label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+    .staff-choice input[type="radio"] { width: auto; accent-color: var(--accent); }
+    .staff-result { margin: 0; font-size: 0.9rem; font-weight: 500; }
+
+    /* ==========================================================
+       13. Printing
+       Only ONE instruction sheet is printed: the card being
+       printed gets the class .print-target (set by
+       printSheetCard() in the script). Everything else is hidden:
+       the title bar, all other cards, the card's own buttons, and
+       every staff box (which holds e.g. the estimated retrieval
+       time and must never be printed).
+       ========================================================== */
+    @media print {
+      @page { size: A4; margin: 12mm 14mm; }
+
+      * {
+        -webkit-print-color-adjust: exact;   /* keep red text and gray shading */
+        print-color-adjust: exact;
+      }
+
+      body { background: #fff; }
+
+      .title-bar,
+      .staff-box,
+      .tool-card:not(.print-target),
+      .print-target > :not(.tool-body),
+      .print-target .tool-body > :not(.edu-sheet),
+      .edu-sheet .omit-print,
+      .edu-sheet input.picker {
+        display: none !important;
+      }
+
+      /* Ctrl+P with no sheet chosen: say how to print instead of
+         printing the whole dashboard. */
+      body:not(.has-print-target) main::before {
+        content: "請按衛教單卡片上的「列印」按鈕列印。";
+        display: block;
+        padding: 40mm 0;
+        font-size: 14pt;
+        text-align: center;
+      }
+
+      main { max-width: none; padding: 0; }
+      .tool-grid { display: block; }
+
+      .print-target {
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+        transform: none !important;
+      }
+
+      .edu-sheet {
+        max-width: none;
+        padding: 0;
+        font-size: 11.5pt;
+        line-height: 1.55;
+        border: 0;
+        box-shadow: none;
+      }
+
+      .edu-sheet h3 { break-after: avoid; page-break-after: avoid; }
+      .edu-sheet h3.new-page { break-before: page; page-break-before: always; margin-top: 0; }
+
+      .edu-header input.blank { display: none; }
+      .edu-header .print-value {
+        display: inline-block;
+        min-width: 9em;
+        padding: 0 4px;
+        text-align: center;
+        border-bottom: 1px solid #000;
+      }
+      .edu-sheet li,
+      .edu-sheet p,
+      .edu-sheet .cb-line,
+      .edu-sheet .keep-together { break-inside: avoid; page-break-inside: avoid; }
+    }
+
+    @media (max-width: 600px) {
+      .title-bar, main { padding-left: 16px; padding-right: 16px; }
+      .edu-sheet { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Title bar -->
+  <header class="title-bar">
+    <h1>Tools Dashboard</h1>
+    <nav class="top-nav" aria-label="Main menu">
+      <a href="dashboard.html" aria-current="page">Dashboard</a>
+      <a href="blog.html">Blog</a>
+    </nav>
+    <span class="tool-count" id="tool-count"></span>
+  </header>
+
+  <!-- Cards are rendered into this grid by the script below -->
+  <main>
+    <section class="tool-grid" id="tool-grid" aria-label="Tools"></section>
+  </main>
+
+  <!-- Secret token for the translator helper. This file is created by
+       install-translator-button.cmd; until then it is simply missing
+       and the translator card explains how to set it up. -->
+  <script src="translator-token.js"></script>
+
+  <script>
+    /* ==========================================================
+       TOOL: LAB UNIT CONVERTER
+       Each conversion is one pair of units. Both directions are
+       defined, so either field can be the input.
+       To add a conversion, append an entry to this array.
+       ========================================================== */
+    const CONVERSIONS = [
+      {
+        id: "mg-ug",
+        left:  "mg",
+        right: "μg",
+        toRight: (mg) => mg * 1000,
+        toLeft:  (ug) => ug / 1000,
+      },
+      {
+        id: "ml-ul",
+        left:  "mL",
+        right: "μL",
+        toRight: (ml) => ml * 1000,
+        toLeft:  (ul) => ul / 1000,
+      },
+      {
+        id: "c-f",
+        left:  "°C",
+        right: "°F",
+        toRight: (c) => c * 9 / 5 + 32,
+        toLeft:  (f) => (f - 32) * 5 / 9,
+      },
+    ];
+
+    // Rounds away floating-point noise (e.g. 0.1 * 3 = 0.30000000000000004)
+    // while keeping up to 12 significant digits.
+    function formatNumber(n) {
+      return Number.isFinite(n) ? String(Number(n.toPrecision(12))) : "";
+    }
+
+    // Small helper: a labelled number input.
+    function createNumberField(id) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "field";
+
+      const label = document.createElement("label");
+      label.htmlFor = id;
+
+      const input = document.createElement("input");
+      input.id = id;
+      input.type = "number";
+      input.step = "any";
+      input.inputMode = "decimal";
+      input.placeholder = "Enter a value";
+
+      wrapper.append(label, input);
+      return { wrapper, label, input };
+    }
+
+    // Builds the converter UI inside the given card container.
+    function renderUnitConverter(container, toolId) {
+      // Conversion picker: one option per unit pair
+      const pickerField = document.createElement("div");
+      pickerField.className = "field";
+
+      const pickerLabel = document.createElement("label");
+      pickerLabel.htmlFor = `${toolId}-pair`;
+      pickerLabel.textContent = "Conversion";
+
+      const picker = document.createElement("select");
+      picker.id = `${toolId}-pair`;
+      for (const conv of CONVERSIONS) {
+        const option = document.createElement("option");
+        option.value = conv.id;
+        option.textContent = `${conv.left} ↔ ${conv.right}`;
+        picker.append(option);
+      }
+      pickerField.append(pickerLabel, picker);
+
+      // The two value fields
+      const left  = createNumberField(`${toolId}-left`);
+      const right = createNumberField(`${toolId}-right`);
+
+      const swapGlyph = document.createElement("span");
+      swapGlyph.className = "converter-swap";
+      swapGlyph.textContent = "⇅";
+      swapGlyph.setAttribute("aria-hidden", "true");
+
+      // State: which conversion is selected, and which field was last typed in
+      let current = CONVERSIONS[0];
+      let lastEdited = "left";
+
+      // Reads the field the user typed in and writes the result to the other one.
+      function convertFrom(side) {
+        const source = side === "left" ? left.input  : right.input;
+        const target = side === "left" ? right.input : left.input;
+        const fn     = side === "left" ? current.toRight : current.toLeft;
+
+        // An empty or half-typed value (like "-") clears the other field
+        const value = source.value.trim() === "" ? NaN : source.valueAsNumber;
+        target.value = Number.isNaN(value) ? "" : formatNumber(fn(value));
+      }
+
+      function updateLabels() {
+        left.label.textContent  = current.left;
+        right.label.textContent = current.right;
+      }
+
+      left.input.addEventListener("input", () => {
+        lastEdited = "left";
+        convertFrom("left");
+      });
+
+      right.input.addEventListener("input", () => {
+        lastEdited = "right";
+        convertFrom("right");
+      });
+
+      // Switching the pair keeps the value you last typed and recomputes the other
+      picker.addEventListener("change", () => {
+        current = CONVERSIONS.find((c) => c.id === picker.value);
+        updateLabels();
+        convertFrom(lastEdited);
+      });
+
+      updateLabels();
+      container.append(pickerField, left.wrapper, swapGlyph, right.wrapper);
+    }
+
+    /* ==========================================================
+       TOOL: COUNTDOWN TIMERS
+       Each timer stores its end time (not a ticking counter), so
+       it stays accurate even if the browser slows down the page
+       while it's in a background tab.
+       ========================================================== */
+
+    // --- Sound -------------------------------------------------
+    // The beep is generated with the Web Audio API, so no sound
+    // file or internet is needed. Browsers only allow audio after
+    // a click, so the audio context is unlocked on button clicks.
+    let audioCtx = null;
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;            // very old browser: no sound
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    // Three short 880 Hz beeps.
+    function playBeep() {
+      const ctx = unlockAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const start = now + i * 0.4;
+        const osc  = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        // Quick fade in/out avoids clicking sounds
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.3, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.25);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.3);
+      }
+    }
+
+    // --- Helpers -----------------------------------------------
+    // 75000 ms -> "01:15"; 3_725_000 ms -> "1:02:05"
+    function formatDuration(ms) {
+      const total = Math.ceil(ms / 1000);
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    const BASE_TITLE = document.title;
+
+    // --- The tool ----------------------------------------------
+    function renderTimerTool(container, toolId) {
+      // Form: minutes + label + Start. Using a <form> means Enter
+      // also starts a timer, and the browser checks the minutes.
+      const form = document.createElement("form");
+      form.className = "tool-body";
+
+      const minutesField = createNumberField(`${toolId}-minutes`);
+      minutesField.label.textContent = "Minutes";
+      minutesField.input.placeholder = "10";
+      minutesField.input.min = "0.01";
+      minutesField.input.max = "1440";       // up to 24 hours
+      minutesField.input.required = true;
+
+      const labelField = document.createElement("div");
+      labelField.className = "field";
+      const labelLabel = document.createElement("label");
+      labelLabel.htmlFor = `${toolId}-label`;
+      labelLabel.textContent = "Label";
+      const labelInput = document.createElement("input");
+      labelInput.id = `${toolId}-label`;
+      labelInput.type = "text";
+      labelInput.placeholder = "e.g. fertilization check";
+      labelInput.maxLength = 80;
+      labelField.append(labelLabel, labelInput);
+
+      const inputs = document.createElement("div");
+      inputs.className = "timer-inputs";
+      inputs.append(minutesField.wrapper, labelField);
+
+      const startBtn = document.createElement("button");
+      startBtn.type = "submit";
+      startBtn.textContent = "Start";
+
+      form.append(inputs, startBtn);
+
+      // List of timers, an empty-state note, and a screen-reader announcer
+      const list = document.createElement("ul");
+      list.className = "timer-list";
+
+      const emptyNote = document.createElement("div");
+      emptyNote.className = "timer-empty";
+      emptyNote.textContent = "No timers running.";
+
+      const announcer = document.createElement("div");
+      announcer.className = "sr-only";
+      announcer.setAttribute("aria-live", "assertive");
+
+      container.append(form, list, emptyNote, announcer);
+
+      // --- State ---
+      // Each timer: { label, durationMs, remainingMs, endTime,
+      //               status: "running" | "paused" | "done",
+      //               timeoutId, els }
+      const timers = [];
+      let timerCount = 0;   // used for default labels "Timer 1", "Timer 2", ...
+      let ticker = null;    // one shared interval that redraws running timers
+
+      function remainingOf(t) {
+        return t.status === "running" ? Math.max(0, t.endTime - Date.now()) : t.remainingMs;
+      }
+
+      // --- Actions on one timer ---
+      function start(t) {
+        t.status = "running";
+        t.endTime = Date.now() + t.remainingMs;
+        // A one-off timeout fires the alarm on time even in a background tab;
+        // the shared ticker below only updates the on-screen countdown.
+        t.timeoutId = setTimeout(() => finish(t), t.remainingMs);
+        ensureTicker();
+        draw(t);
+      }
+
+      function pause(t) {
+        t.remainingMs = remainingOf(t);
+        t.status = "paused";
+        clearTimeout(t.timeoutId);
+        draw(t);
+      }
+
+      // Back to the full duration, paused (press Resume to run again)
+      function reset(t) {
+        clearTimeout(t.timeoutId);
+        t.remainingMs = t.durationMs;
+        t.status = "paused";
+        draw(t);
+        updatePageAlert();
+      }
+
+      function finish(t) {
+        if (t.status !== "running") return;   // already paused/removed/finished
+        clearTimeout(t.timeoutId);
+        t.status = "done";
+        t.remainingMs = 0;
+        draw(t);
+        playBeep();
+        announcer.textContent = `Time's up: ${t.label}`;
+        updatePageAlert();
+      }
+
+      function remove(t) {
+        clearTimeout(t.timeoutId);
+        t.status = "removed";
+        t.els.row.remove();
+        timers.splice(timers.indexOf(t), 1);
+        updateEmptyNote();
+        updatePageAlert();
+      }
+
+      // --- Drawing ---
+      function draw(t) {
+        const { row, time, bar, toggleBtn } = t.els;
+        const remaining = remainingOf(t);
+
+        time.textContent = t.status === "done" ? "Time's up!" : formatDuration(remaining);
+        bar.style.width = `${(remaining / t.durationMs) * 100}%`;
+
+        row.classList.toggle("is-paused", t.status === "paused");
+        row.classList.toggle("is-done",   t.status === "done");
+
+        toggleBtn.textContent = t.status === "running" ? "Pause" : "Resume";
+        toggleBtn.setAttribute("aria-label", `${toggleBtn.textContent} ${t.label}`);
+        toggleBtn.disabled = t.status === "done";
+      }
+
+      function updateEmptyNote() {
+        emptyNote.hidden = timers.length > 0;
+      }
+
+      // While any timer is finished, the browser tab title says so too,
+      // which helps when the dashboard is behind other windows.
+      function updatePageAlert() {
+        const anyDone = timers.some((t) => t.status === "done");
+        document.title = anyDone ? `⏰ Time's up! – ${BASE_TITLE}` : BASE_TITLE;
+      }
+
+      // One interval redraws every running timer ~4 times a second,
+      // and stops itself when nothing is running.
+      function ensureTicker() {
+        if (ticker) return;
+        ticker = setInterval(() => {
+          let anyRunning = false;
+          for (const t of [...timers]) {
+            if (t.status !== "running") continue;
+            anyRunning = true;
+            if (remainingOf(t) <= 0) finish(t);
+            else draw(t);
+          }
+          if (!anyRunning) {
+            clearInterval(ticker);
+            ticker = null;
+          }
+        }, 250);
+      }
+
+      // --- Building a timer row ---
+      function makeButton(text, ariaLabel, onClick) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = text;
+        btn.setAttribute("aria-label", ariaLabel);
+        btn.addEventListener("click", () => {
+          unlockAudio();
+          onClick();
+        });
+        return btn;
+      }
+
+      function addTimer(label, durationMs) {
+        const t = {
+          label,
+          durationMs,
+          remainingMs: durationMs,
+          endTime: 0,
+          status: "paused",
+          timeoutId: null,
+          els: {},
+        };
+
+        const row = document.createElement("li");
+        row.className = "timer";
+
+        const head = document.createElement("div");
+        head.className = "timer-head";
+        const labelEl = document.createElement("span");
+        labelEl.className = "timer-label";
+        labelEl.textContent = label;
+        const time = document.createElement("span");
+        time.className = "timer-time";
+        head.append(labelEl, time);
+
+        const progress = document.createElement("div");
+        progress.className = "timer-progress";
+        const bar = document.createElement("span");
+        progress.append(bar);
+
+        const actions = document.createElement("div");
+        actions.className = "timer-actions";
+        const toggleBtn = makeButton("Pause", `Pause ${label}`, () => {
+          if (t.status === "running") pause(t);
+          else if (t.status === "paused") start(t);
+        });
+        const resetBtn  = makeButton("Reset",  `Reset ${label}`,  () => reset(t));
+        const removeBtn = makeButton("Remove", `Remove ${label}`, () => remove(t));
+        actions.append(toggleBtn, resetBtn, removeBtn);
+
+        row.append(head, progress, actions);
+        t.els = { row, time, bar, toggleBtn };
+
+        timers.push(t);
+        list.append(row);
+        updateEmptyNote();
+        start(t);
+      }
+
+      // --- Start button ---
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();          // don't reload the page
+        unlockAudio();                   // so the beep is allowed later
+        const minutes = minutesField.input.valueAsNumber;
+        timerCount += 1;
+        const label = labelInput.value.trim() || `Timer ${timerCount}`;
+        addTimer(label, Math.round(minutes * 60 * 1000));
+        labelInput.value = "";           // ready for the next timer
+      });
+
+      updateEmptyNote();
+    }
+
+    /* ==========================================================
+       SHARED: LOCAL CLAUDE CODE HELPER
+       Tools that need Claude Code (translator, PGT-A extractor)
+       talk to a small helper on this computer
+       (translator-helper.ps1), never to a website:
+         Page --(request + token)--> http://localhost:8765 --> claude -p
+       One-time setup: double-click install-translator-button.cmd.
+       ========================================================== */
+    const HELPER_URL       = "http://localhost:8765";
+    const HELPER_START_URL = "labtranslator://start";    // registered by the installer
+    const HELPER_TOKEN     = window.TRANSLATOR_TOKEN;    // from translator-token.js (if set up)
+
+    // fetch() with a time limit, so a stuck request doesn't hang a card.
+    function fetchWithTimeout(url, options, ms) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      return fetch(url, { ...options, signal: controller.signal })
+        .finally(() => clearTimeout(timer));
+    }
+
+    async function isHelperRunning() {
+      try {
+        const res = await fetchWithTimeout(`${HELPER_URL}/health`, {}, 2000);
+        return res.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    // POSTs JSON to the helper and returns its JSON reply.
+    // Throws an Error with a readable message; err.unreachable is
+    // true when nothing answered (the helper isn't running).
+    async function callHelper(path, payload, timeoutMs) {
+      let res;
+      try {
+        res = await fetchWithTimeout(`${HELPER_URL}${path}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Translator-Token": HELPER_TOKEN,
+          },
+          body: JSON.stringify(payload ?? {}),
+        }, timeoutMs);
+      } catch (err) {
+        const timedOut = err.name === "AbortError";
+        const error = new Error(timedOut
+          ? "The helper took too long, so the request was cancelled."
+          : "Couldn't reach the helper. Click Start helper, then try again.");
+        error.unreachable = !timedOut;
+        throw error;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `The helper answered with error ${res.status}.`);
+      return data;
+    }
+
+    // Builds the "Start helper" link and a status line for one card,
+    // and keeps track of whether the helper is running.
+    //   readyMessage – status text shown while the helper is running
+    //   onChange     – called when running/not running changes
+    function createHelperConnection({ readyMessage, onChange }) {
+      // A plain link to labtranslator://start. Windows hands it to the
+      // helper registered by the installer; the browser asks first.
+      const startLink = document.createElement("a");
+      startLink.className = "btn-secondary";
+      startLink.href = HELPER_START_URL;
+      startLink.textContent = "Start helper";
+      startLink.hidden = true;
+
+      // Status line (screen readers hear updates too)
+      const status = document.createElement("p");
+      status.className = "helper-status";
+      status.setAttribute("role", "status");
+
+      let online = false;
+      let pollTimer = null;
+
+      function setStatus(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle("is-error", isError);
+      }
+
+      function setOnline(value) {
+        online = value;
+        startLink.hidden = online || !HELPER_TOKEN;
+        onChange?.();
+      }
+
+      function showIdleStatus() {
+        if (!HELPER_TOKEN) {
+          setStatus("Setup needed: double-click install-translator-button.cmd in this folder once, then reload this page.", true);
+        } else if (online) {
+          setStatus(readyMessage);
+        } else {
+          setStatus("The helper isn't running. Click Start helper.");
+        }
+      }
+
+      async function check() {
+        setOnline(await isHelperRunning());
+        return online;
+      }
+
+      // After "Start helper" is clicked, check once a second for up to 30 s.
+      startLink.addEventListener("click", () => {
+        setStatus("Starting the helper… If your browser asks whether to open it, allow it.");
+        clearTimeout(pollTimer);
+        let tries = 0;
+        const poll = async () => {
+          tries += 1;
+          if (await check()) {
+            showIdleStatus();
+          } else if (tries >= 30) {
+            setStatus("The helper didn't start. Run install-translator-button.cmd again, then reload this page.", true);
+          } else {
+            pollTimer = setTimeout(poll, 1000);
+          }
+        };
+        pollTimer = setTimeout(poll, 1000);
+      });
+
+      // On load: see whether the helper is already running.
+      if (HELPER_TOKEN) {
+        setStatus("Checking for the helper…");
+        check().then(showIdleStatus);
+      } else {
+        showIdleStatus();
+      }
+
+      return {
+        startLink,
+        status,
+        setStatus,
+        setOnline,
+        showIdleStatus,
+        get online() { return online; },
+      };
+    }
+
+    /* ==========================================================
+       TOOL: TEXT TRANSLATOR
+       Translation is done by Claude Code through the local helper
+       (see the shared section above).
+       ========================================================== */
+
+    // Target languages. The ids must match $Languages in translator-helper.ps1.
+    const TRANSLATOR_LANGUAGES = [
+      { id: "es",      name: "Spanish" },
+      { id: "pt",      name: "Portuguese" },
+      { id: "fr",      name: "French" },
+      { id: "de",      name: "German" },
+      { id: "zh-Hans", name: "Mandarin (Simplified Chinese)" },
+      { id: "zh-Hant", name: "Mandarin (Traditional Chinese)" },
+      { id: "ja",      name: "Japanese" },
+      { id: "ko",      name: "Korean" },
+      { id: "it",      name: "Italian" },
+      { id: "en",      name: "English" },
+    ];
+
+    // Copies text to the clipboard, with a fallback for older browsers.
+    async function copyText(text, textarea) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        textarea.select();
+        document.execCommand("copy");
+      }
+    }
+
+    function renderTranslatorTool(container, toolId) {
+      // --- Source text ---
+      const sourceField = document.createElement("div");
+      sourceField.className = "field";
+      const sourceLabel = document.createElement("label");
+      sourceLabel.htmlFor = `${toolId}-source`;
+      sourceLabel.textContent = "Text";
+      const source = document.createElement("textarea");
+      source.id = `${toolId}-source`;
+      source.placeholder = "Paste or type text here (Ctrl+Enter to translate)";
+      source.maxLength = 20000;               // same limit as the helper
+      sourceField.append(sourceLabel, source);
+
+      // --- Target language ---
+      const langField = document.createElement("div");
+      langField.className = "field";
+      const langLabel = document.createElement("label");
+      langLabel.htmlFor = `${toolId}-lang`;
+      langLabel.textContent = "Translate to";
+      const lang = document.createElement("select");
+      lang.id = `${toolId}-lang`;
+      for (const l of TRANSLATOR_LANGUAGES) {
+        const option = document.createElement("option");
+        option.value = l.id;
+        option.textContent = l.name;
+        lang.append(option);
+      }
+      langField.append(langLabel, lang);
+
+      // --- Translate + Start helper buttons ---
+      const translateBtn = document.createElement("button");
+      translateBtn.type = "button";
+      translateBtn.textContent = "Translate";
+
+      // Start helper link + status line (shared with other helper tools)
+      const helper = createHelperConnection({
+        readyMessage: "Helper is running. Translations are done by Claude Code on this computer.",
+        onChange: () => refreshButtons(),
+      });
+
+      const actionRow = document.createElement("div");
+      actionRow.className = "button-row";
+      actionRow.append(translateBtn, helper.startLink);
+
+      // --- Result + Copy ---
+      const resultField = document.createElement("div");
+      resultField.className = "field";
+      const resultLabel = document.createElement("label");
+      resultLabel.htmlFor = `${toolId}-result`;
+      resultLabel.textContent = "Translation";
+      const result = document.createElement("textarea");
+      result.id = `${toolId}-result`;
+      result.readOnly = true;
+      result.placeholder = "The translation appears here";
+      resultField.append(resultLabel, result);
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "btn-secondary";
+      copyBtn.textContent = "Copy";
+      copyBtn.disabled = true;
+
+      container.append(sourceField, langField, actionRow, helper.status, resultField, copyBtn);
+
+      // --- State ---
+      let busy = false;
+      const setStatus = helper.setStatus;
+
+      function refreshButtons() {
+        translateBtn.disabled = busy || !HELPER_TOKEN;
+        copyBtn.disabled = result.value === "";
+      }
+
+      // --- Translate ---
+      async function translate() {
+        const text = source.value.trim();
+        if (!text) {
+          setStatus("Type or paste some text first.", true);
+          source.focus();
+          return;
+        }
+
+        const langName = lang.options[lang.selectedIndex].textContent;
+        busy = true;
+        refreshButtons();
+        setStatus(`Translating to ${langName}… (usually takes 5–20 seconds)`);
+
+        try {
+          // 200 s: a bit longer than the helper's own 180 s limit
+          const data = await callHelper("/translate", { text, language: lang.value }, 200000);
+          helper.setOnline(true);
+          result.value = data.translation;
+          setStatus(`Translated to ${langName}.`);
+        } catch (err) {
+          if (err.unreachable) helper.setOnline(false);
+          setStatus(err.message, true);
+        } finally {
+          busy = false;
+          refreshButtons();
+        }
+      }
+
+      translateBtn.addEventListener("click", translate);
+      source.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !translateBtn.disabled) {
+          event.preventDefault();
+          translate();
+        }
+      });
+
+      // --- Copy ---
+      copyBtn.addEventListener("click", async () => {
+        await copyText(result.value, result);
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = "Copy"; }, 1500);
+      });
+
+      refreshButtons();
+    }
+
+    /* ==========================================================
+       TOOL: CYCLE MILESTONE CALCULATOR
+
+       DATING CONVENTION (standard obstetric / ART dating)
+       ---------------------------------------------------
+       Pregnancy is dated from the first day of the last menstrual
+       period (LMP), which is cycle day 1 (CD1) and gestational age
+       0w0d. Cycle day N is therefore LMP + (N − 1) days.
+
+       Conception is taken to be on CD14. In IVF, egg retrieval
+       (when fertilization happens) stands in for conception, so:
+           retrieval                 = CD14 = LMP + 13 days  (GA 1w6d)
+           LMP (or "LMP equivalent") = retrieval − 13 days
+
+       The due date stays anchored to the LMP (LMP + 280 days =
+       40w0d), which makes it retrieval + 267 days under this
+       convention. Note: ACOG's IVF rule (EDC = retrieval + 266,
+       i.e. day-5 transfer + 261) instead places retrieval at
+       LMP + 14 days (CD15), so it gives an EDC one day earlier.
+
+       Whichever date is entered, it is first converted to the
+       LMP, and every milestone is counted from there.
+       ========================================================== */
+
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+    // Cycle day of conception / egg retrieval (see the convention above).
+    const CONCEPTION_CYCLE_DAY = 14;
+
+    // Days from LMP to retrieval: LMP is CD1, so CD14 is LMP + 13.
+    const LMP_TO_RETRIEVAL_DAYS = CONCEPTION_CYCLE_DAY - 1;
+
+    // Naegele's rule: the due date is 280 days (40w0d) after the LMP.
+    const LMP_TO_EDC_DAYS = 280;
+
+    // Which kinds of start date can be entered, and how far each one
+    // is from the LMP (in days).
+    const MILESTONE_START_TYPES = [
+      { id: "retrieval", label: "Egg retrieval", daysFromLmp: LMP_TO_RETRIEVAL_DAYS },
+      { id: "lmp",       label: "LMP (first day of last period)", daysFromLmp: 0 },
+    ];
+
+    // Every milestone, as a number of days after the LMP.
+    //   name    – shown on the row
+    //   detail  – how the date is worked out (shown under the name)
+    //   startId – marks the row that matches an entered start type
+    const MILESTONES = [
+      {
+        // Cycle day 1 by definition; gestational age 0w0d.
+        name: "LMP",
+        detail: "Cycle day 1",
+        daysFromLmp: 0,
+        startId: "lmp",
+      },
+      {
+        // Retrieval takes the place of conception, on CD14 = LMP + 13 days.
+        name: "Egg retrieval",
+        detail: `Cycle day ${CONCEPTION_CYCLE_DAY} (LMP + ${LMP_TO_RETRIEVAL_DAYS} days)`,
+        daysFromLmp: LMP_TO_RETRIEVAL_DAYS,
+        startId: "retrieval",
+      },
+      {
+        // Embryo day 0 is the retrieval (fertilization) day,
+        // so a day 3 (cleavage-stage) transfer is retrieval + 3.
+        name: "Day 3 transfer",
+        detail: "Retrieval + 3 days",
+        daysFromLmp: LMP_TO_RETRIEVAL_DAYS + 3,
+      },
+      {
+        // A day 5 (blastocyst) transfer is retrieval + 5.
+        name: "Day 5 transfer",
+        detail: "Retrieval + 5 days",
+        daysFromLmp: LMP_TO_RETRIEVAL_DAYS + 5,
+      },
+      {
+        // The LMP is cycle day 1, so cycle day 28 is LMP + 27 days
+        // (= retrieval + 14 days; the day the next period would be due).
+        name: "First pregnancy test",
+        detail: `Cycle day 28 (retrieval + ${27 - LMP_TO_RETRIEVAL_DAYS} days)`,
+        daysFromLmp: 27,
+      },
+      {
+        // Naegele's rule: LMP + 280 days (40 weeks),
+        // which is retrieval + 267 days when retrieval is CD14.
+        name: "EDC (due date)",
+        detail: `LMP + ${LMP_TO_EDC_DAYS} days (retrieval + ${LMP_TO_EDC_DAYS - LMP_TO_RETRIEVAL_DAYS})`,
+        daysFromLmp: LMP_TO_EDC_DAYS,
+      },
+    ];
+
+    // --- Date helpers ------------------------------------------
+    // Dates are handled as midnight UTC. Adding whole days in UTC is
+    // never thrown off by daylight-saving changes, unlike local time.
+
+    // "2026-12-21" -> Date at 2026-12-21 00:00 UTC (or null if invalid)
+    function parseIsoDate(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) return null;
+      const [, y, m, d] = match.map(Number);
+      const date = new Date(Date.UTC(y, m - 1, d));
+      // Reject impossible dates such as 2026-02-31
+      return date.getUTCMonth() === m - 1 ? date : null;
+    }
+
+    function addDays(date, days) {
+      return new Date(date.getTime() + days * MS_PER_DAY);
+    }
+
+    // "21 Dec 2026" and "Monday" (day-month-year, so it can't be misread)
+    const DATE_FORMAT    = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+    const WEEKDAY_FORMAT = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long" });
+
+    // Gestational age as weeks + days, e.g. 19 days -> "2w5d"
+    function formatGestationalAge(daysFromLmp) {
+      return `${Math.floor(daysFromLmp / 7)}w${daysFromLmp % 7}d`;
+    }
+
+    // --- The tool ----------------------------------------------
+    function renderMilestoneTool(container, toolId) {
+      // Start date
+      const dateField = createNumberField(`${toolId}-date`);   // reused for its label + input
+      dateField.label.textContent = "Start date";
+      dateField.input.type = "date";
+      dateField.input.removeAttribute("step");
+      dateField.input.removeAttribute("inputmode");
+      dateField.input.placeholder = "";
+
+      // What the start date is
+      const typeField = document.createElement("div");
+      typeField.className = "field";
+      const typeLabel = document.createElement("label");
+      typeLabel.htmlFor = `${toolId}-type`;
+      typeLabel.textContent = "This date is the";
+      const typeSelect = document.createElement("select");
+      typeSelect.id = `${toolId}-type`;
+      for (const t of MILESTONE_START_TYPES) {
+        const option = document.createElement("option");
+        option.value = t.id;
+        option.textContent = t.label;
+        typeSelect.append(option);
+      }
+      typeField.append(typeLabel, typeSelect);
+
+      const list = document.createElement("ul");
+      list.className = "milestone-list";
+      list.setAttribute("aria-live", "polite");
+
+      const emptyNote = document.createElement("div");
+      emptyNote.className = "timer-empty";
+      emptyNote.textContent = "Enter a date to see the milestones.";
+
+      const note = document.createElement("div");
+      note.className = "milestone-note";
+      note.textContent =
+        `Conception (retrieval) is taken as cycle day ${CONCEPTION_CYCLE_DAY}, with the LMP as cycle day 1; ` +
+        `the EDC is LMP + ${LMP_TO_EDC_DAYS} days. ACOG's IVF rule (retrieval + 266) gives an EDC one day earlier. ` +
+        "Dates for a real patient should follow your clinic's protocol.";
+
+      container.append(dateField.wrapper, typeField, emptyNote, list, note);
+
+      function update() {
+        const start = parseIsoDate(dateField.input.value);
+        const type  = MILESTONE_START_TYPES.find((t) => t.id === typeSelect.value);
+
+        list.replaceChildren();
+        emptyNote.hidden = Boolean(start);
+        list.hidden = !start;
+        if (!start) return;
+
+        // Step 1: convert whatever was entered into the LMP date.
+        const lmp = addDays(start, -type.daysFromLmp);
+
+        // Step 2: every milestone is LMP + its offset.
+        for (const m of MILESTONES) {
+          const date = addDays(lmp, m.daysFromLmp);
+
+          const row = document.createElement("li");
+          row.className = "milestone";
+          row.classList.toggle("is-start", m.startId === type.id);
+
+          const what = document.createElement("div");
+          const name = document.createElement("span");
+          name.className = "milestone-name";
+          name.textContent = m.startId === type.id ? `${m.name} (entered)` : m.name;
+          const detail = document.createElement("span");
+          detail.className = "milestone-detail";
+          detail.textContent = `${m.detail} · GA ${formatGestationalAge(m.daysFromLmp)}`;
+          what.append(name, detail);
+
+          const when = document.createElement("div");
+          when.className = "milestone-when";
+          const dateEl = document.createElement("span");
+          dateEl.className = "milestone-date";
+          dateEl.textContent = DATE_FORMAT.format(date);
+          const weekday = document.createElement("span");
+          weekday.className = "milestone-weekday";
+          weekday.textContent = WEEKDAY_FORMAT.format(date);
+          when.append(dateEl, weekday);
+
+          row.append(what, when);
+          list.append(row);
+        }
+      }
+
+      dateField.input.addEventListener("input", update);
+      typeSelect.addEventListener("change", update);
+      update();
+    }
+
+    /* ==========================================================
+       TOOL: DOUBLE-WITNESSING CHECKLIST
+       Tick every step; when the last box is ticked, the time is
+       stamped on screen and the boxes lock until Reset, so a
+       completed check can't be changed by accident.
+       The list of steps can be edited and is saved in this
+       browser (localStorage), so it survives a reload. The ticks
+       themselves are not saved: every page load starts fresh.
+       ========================================================== */
+    const WITNESS_STORAGE_KEY = "toolsDashboard.witnessSteps";
+    const WITNESS_MAX_STEPS   = 30;
+    const WITNESS_MAX_LENGTH  = 200;   // characters per step
+
+    // Used until you save your own list (and by "Restore defaults").
+    const WITNESS_DEFAULT_STEPS = [
+      "Patient's full name and date of birth match the records",
+      "Patient ID number matches on all labels",
+      "Partner / sperm source identity confirmed",
+      "Dish and tube labels match each other",
+      "Procedure and sample type confirmed by both witnesses",
+    ];
+
+    // e.g. "Mon 21 Dec 2026, 14:32:05" (local time, 24-hour clock)
+    const WITNESS_STAMP_FORMAT = new Intl.DateTimeFormat("en-GB", {
+      weekday: "short", day: "numeric", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+    });
+
+    // Returns the saved steps, or the defaults if none (or unreadable).
+    function loadWitnessSteps() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(WITNESS_STORAGE_KEY));
+        if (Array.isArray(saved) && saved.length > 0 && saved.every((s) => typeof s === "string")) {
+          return saved;
+        }
+      } catch { /* storage blocked or damaged: fall back to defaults */ }
+      return [...WITNESS_DEFAULT_STEPS];
+    }
+
+    // Returns false if the browser won't let the page save.
+    function saveWitnessSteps(steps) {
+      try {
+        localStorage.setItem(WITNESS_STORAGE_KEY, JSON.stringify(steps));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function makeSecondaryButton(text) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-secondary";
+      btn.textContent = text;
+      return btn;
+    }
+
+    function renderWitnessTool(container, toolId) {
+      let steps = loadWitnessSteps();
+      let completedAt = null;   // Date when the last box was ticked
+
+      /* ---------- Check view: the checklist itself ---------- */
+      const checkView = document.createElement("div");
+      checkView.className = "tool-body";
+
+      const progress = document.createElement("div");
+      progress.className = "witness-progress";
+
+      const list = document.createElement("ul");
+      list.className = "witness-list";
+
+      // Completion stamp (announced to screen readers when it appears)
+      const stamp = document.createElement("div");
+      stamp.className = "witness-stamp";
+      stamp.setAttribute("role", "status");
+      const stampTitle = document.createElement("strong");
+      stampTitle.textContent = "✓ Check complete";
+      const stampTime = document.createElement("span");
+      stampTime.className = "witness-stamp-time";
+      stamp.append(stampTitle, stampTime);
+
+      const storageNote = document.createElement("p");
+      storageNote.className = "form-error";
+      storageNote.hidden = true;
+
+      const resetBtn = makeSecondaryButton("Reset");
+      const editBtn  = makeSecondaryButton("Edit steps");
+      const checkButtons = document.createElement("div");
+      checkButtons.className = "button-row";
+      checkButtons.append(resetBtn, editBtn);
+
+      checkView.append(progress, list, stamp, storageNote, checkButtons);
+
+      /* ---------- Edit view: one step per line ---------- */
+      const editView = document.createElement("div");
+      editView.className = "tool-body";
+      editView.hidden = true;
+
+      const editField = document.createElement("div");
+      editField.className = "field";
+      const editLabel = document.createElement("label");
+      editLabel.htmlFor = `${toolId}-steps`;
+      editLabel.textContent = "Steps (one per line)";
+      const editBox = document.createElement("textarea");
+      editBox.id = `${toolId}-steps`;
+      editBox.rows = 8;
+      const editHint = document.createElement("span");
+      editHint.className = "field-hint";
+      editHint.textContent = "Saving starts a fresh check.";
+      editField.append(editLabel, editBox, editHint);
+
+      const editError = document.createElement("p");
+      editError.className = "form-error";
+      editError.setAttribute("role", "alert");
+      editError.hidden = true;
+
+      const saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.textContent = "Save steps";
+      const cancelBtn   = makeSecondaryButton("Cancel");
+      const defaultsBtn = makeSecondaryButton("Restore defaults");
+      const editButtons = document.createElement("div");
+      editButtons.className = "button-row";
+      editButtons.append(saveBtn, cancelBtn, defaultsBtn);
+
+      editView.append(editField, editError, editButtons);
+
+      container.append(checkView, editView);
+
+      /* ---------- Check logic ---------- */
+      const getBoxes = () => [...list.querySelectorAll('input[type="checkbox"]')];
+
+      // Builds one row per step, all unticked.
+      function buildList() {
+        list.replaceChildren();
+        steps.forEach((text, i) => {
+          const item = document.createElement("li");
+          const label = document.createElement("label");
+          label.className = "witness-step";
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.id = `${toolId}-step-${i}`;
+          const span = document.createElement("span");
+          span.textContent = text;
+          label.append(box, span);
+          item.append(label);
+          list.append(item);
+          box.addEventListener("change", updateState);
+        });
+        completedAt = null;
+        updateState();
+      }
+
+      // Updates the progress line, row styles, lock and stamp.
+      function updateState() {
+        const boxes = getBoxes();
+        const ticked = boxes.filter((b) => b.checked).length;
+
+        // The moment the last box is ticked, record the completion time.
+        if (!completedAt && boxes.length > 0 && ticked === boxes.length) {
+          completedAt = new Date();
+        }
+        const complete = completedAt !== null;
+
+        progress.textContent = complete
+          ? `All ${boxes.length} steps checked.`
+          : `${ticked} of ${boxes.length} steps checked`;
+
+        for (const box of boxes) {
+          box.disabled = complete;   // lock a completed check until Reset
+          box.parentElement.classList.toggle("is-checked", box.checked);
+          box.parentElement.classList.toggle("is-locked", complete);
+        }
+
+        stamp.hidden = !complete;
+        if (complete) stampTime.textContent = `Completed ${WITNESS_STAMP_FORMAT.format(completedAt)}`;
+      }
+
+      // Reset: untick everything and clear the stamp.
+      resetBtn.addEventListener("click", () => {
+        buildList();
+        getBoxes()[0]?.focus();
+      });
+
+      /* ---------- Edit logic ---------- */
+      function showEditor(show) {
+        checkView.hidden = show;
+        editView.hidden = !show;
+        editError.hidden = true;
+        if (show) {
+          editBox.value = steps.join("\n");
+          editBox.focus();
+        } else {
+          editBtn.focus();
+        }
+      }
+
+      editBtn.addEventListener("click", () => showEditor(true));
+      cancelBtn.addEventListener("click", () => showEditor(false));
+
+      defaultsBtn.addEventListener("click", () => {
+        editBox.value = WITNESS_DEFAULT_STEPS.join("\n");   // applied on Save
+        editBox.focus();
+      });
+
+      saveBtn.addEventListener("click", () => {
+        // One step per line; blank lines are ignored.
+        const lines = editBox.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+        let problem = "";
+        if (lines.length === 0) {
+          problem = "Add at least one step.";
+        } else if (lines.length > WITNESS_MAX_STEPS) {
+          problem = `Use at most ${WITNESS_MAX_STEPS} steps (you have ${lines.length}).`;
+        } else if (lines.some((s) => s.length > WITNESS_MAX_LENGTH)) {
+          problem = `Keep each step under ${WITNESS_MAX_LENGTH} characters.`;
+        }
+        if (problem) {
+          editError.textContent = problem;
+          editError.hidden = false;
+          return;
+        }
+
+        steps = lines;
+        const saved = saveWitnessSteps(steps);
+        storageNote.textContent = "This browser wouldn't save the steps, so they'll go back to the defaults when you reload.";
+        storageNote.hidden = saved;
+
+        buildList();
+        showEditor(false);
+      });
+
+      buildList();
+    }
+
+    /* ==========================================================
+       TOOL: PGT-A REPORT EXTRACTOR
+       "Extract reports" asks the local helper to read every PDF in
+       the pgt-reports folder (next to this page) with Claude Code.
+       The helper returns one row per embryo, saves
+       pgt-reports\pgt_results.csv (UTF-8 with BOM, for Excel), and
+       double-checks each classification with a simple rule; any
+       disagreement comes back as a warning and the row is flagged.
+       ========================================================== */
+    const PGT_CATEGORIES = ["Euploid", "Mosaic", "Aneuploid"];
+
+    // Table columns: same names and order as the CSV.
+    const PGT_COLUMNS = [
+      { key: "patientName",   label: "Patient Name" },
+      { key: "dob",           label: "DOB",            number: true },
+      { key: "treatmentId",   label: "Treatment ID",   number: true },
+      { key: "retrievalDate", label: "Retrieval Date", number: true },
+      { key: "embryoId",      label: "Embryo #",       number: true },
+      { key: "result",        label: "PGT-A" },
+    ];
+
+    function renderPgtTool(container, toolId) {
+      // --- Buttons ---
+      const extractBtn = document.createElement("button");
+      extractBtn.type = "button";
+      extractBtn.textContent = "Extract reports";
+
+      const downloadBtn = makeSecondaryButton("Download CSV");
+      downloadBtn.hidden = true;
+
+      const helper = createHelperConnection({
+        readyMessage: "Helper is running. Extract reports reads every PDF in the pgt-reports folder.",
+        onChange: () => refreshButtons(),
+      });
+
+      const buttons = document.createElement("div");
+      buttons.className = "button-row";
+      buttons.append(extractBtn, helper.startLink, downloadBtn);
+
+      // --- Count per category (plus total) ---
+      const summary = document.createElement("div");
+      summary.className = "stat-row";
+      summary.hidden = true;
+      const countEls = {};
+      for (const name of ["Total", ...PGT_CATEGORIES]) {
+        const tile = document.createElement("div");
+        tile.className = `stat-tile is-${name.toLowerCase()}`;
+        const value = document.createElement("span");
+        value.className = "stat-value";
+        value.textContent = "0";
+        const label = document.createElement("span");
+        label.className = "stat-label";
+        label.textContent = name === "Total" ? "Embryos" : name;
+        tile.append(value, label);
+        summary.append(tile);
+        countEls[name] = value;
+      }
+
+      // --- Warnings from the helper (unreadable files, flagged rows…) ---
+      const warnings = document.createElement("ul");
+      warnings.className = "warning-list";
+      warnings.hidden = true;
+
+      // --- Results table ---
+      const tableWrap = document.createElement("div");
+      tableWrap.className = "table-wrap";
+      tableWrap.hidden = true;
+      const table = document.createElement("table");
+      table.className = "data-table";
+      const caption = document.createElement("caption");
+      caption.className = "sr-only";
+      caption.textContent = "PGT-A results, one row per embryo";
+      const headRow = document.createElement("tr");
+      for (const col of PGT_COLUMNS) {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = col.label;
+        headRow.append(th);
+      }
+      const thead = document.createElement("thead");
+      thead.append(headRow);
+      const tbody = document.createElement("tbody");
+      table.append(caption, thead, tbody);
+      tableWrap.append(table);
+
+      const savedNote = document.createElement("div");
+      savedNote.className = "field-hint";
+
+      container.append(helper.status, buttons, summary, warnings, tableWrap, savedNote);
+
+      // --- State ---
+      let busy = false;
+      let lastCsv = "";
+
+      function refreshButtons() {
+        extractBtn.disabled = busy || !HELPER_TOKEN;
+        extractBtn.textContent = busy ? "Extracting…" : "Extract reports";
+        downloadBtn.hidden = lastCsv === "";
+      }
+
+      // Fills the counts, warnings and table from the helper's reply.
+      function showResults(data) {
+        const rows = data.rows || [];
+
+        countEls.Total.textContent = rows.length;
+        for (const name of PGT_CATEGORIES) {
+          countEls[name].textContent = data.counts?.[name] ?? 0;
+        }
+        summary.hidden = false;
+
+        warnings.replaceChildren(...(data.warnings || []).map((text) => {
+          const li = document.createElement("li");
+          li.textContent = text;
+          return li;
+        }));
+        warnings.hidden = warnings.children.length === 0;
+
+        tbody.replaceChildren(...rows.map((row) => {
+          const tr = document.createElement("tr");
+          if (row.flagged) {
+            tr.className = "is-flagged";
+            tr.title = "The rule check disagreed with this classification. See the warnings above.";
+          }
+          for (const col of PGT_COLUMNS) {
+            const td = document.createElement("td");
+            if (col.number) td.className = "is-number";
+            if (col.key === "result") {
+              const badge = document.createElement("span");
+              badge.className = `result-badge is-${String(row.result).toLowerCase()}`;
+              badge.textContent = row.result;
+              td.append(badge);
+            } else {
+              td.textContent = row[col.key];
+            }
+            tr.append(td);
+          }
+          return tr;
+        }));
+        tableWrap.hidden = rows.length === 0;
+
+        savedNote.textContent = data.savedTo ? `Saved to ${data.savedTo}` : "";
+        lastCsv = data.csv || "";
+      }
+
+      // --- Extract ---
+      extractBtn.addEventListener("click", async () => {
+        busy = true;
+        refreshButtons();
+        helper.setStatus("Reading the reports with Claude Code… This usually takes 10–60 seconds.");
+        try {
+          // Up to 15 minutes for a big folder (the helper allows 5 min per batch of reports)
+          const data = await callHelper("/extract-pgt", {}, 15 * 60 * 1000);
+          helper.setOnline(true);
+          showResults(data);
+          const n = data.rows?.length ?? 0;
+          helper.setStatus(`Extracted ${n} embryo${n === 1 ? "" : "s"} from ${data.files} report${data.files === 1 ? "" : "s"}.`);
+        } catch (err) {
+          if (err.unreachable) helper.setOnline(false);
+          helper.setStatus(err.message, true);
+        } finally {
+          busy = false;
+          refreshButtons();
+        }
+      });
+
+      // --- Download CSV (same content as the saved file, with BOM) ---
+      downloadBtn.addEventListener("click", () => {
+        const blob = new Blob(["\uFEFF", lastCsv], { type: "text/csv;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "pgt_results.csv";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      });
+
+      refreshButtons();
+    }
+
+    /* ==========================================================
+       TOOL: EGG RETRIEVAL & TRIGGER INSTRUCTION SHEET
+       (取卵與破卵針衛教單產生器)
+       The sheet text is copied word for word from 取卵.docx
+       (…\202612 ASRM分享\原始IVF計畫單\取卵.docx, 20 Dec 2026),
+       keeping its red text (.red), gray-shaded date blanks (.shade),
+       bold text, numbered/bulleted lists and its 9 checkboxes.
+       Every blank is an <input data-f="…">; nothing is saved.
+
+       Staff box (never printed): from the estimated retrieval time
+         破卵針  = retrieval − 36 h (adjustable)
+         炎達益  = the day after the trigger shot
+         報到    = retrieval date, retrieval time − 60 min (adjustable)
+         取卵後(___當天) = the retrieval date
+       All of these can still be edited by hand on the sheet.
+       The estimated retrieval time itself is only in the staff
+       box, which is hidden when printing (see CSS section 13).
+       ========================================================== */
+
+    // Static markup (no user data is ever inserted into it).
+    const EGG_SHEET_HTML = `
+      <table class="edu-frame">
+        <thead><tr><td>
+          <div class="edu-header">
+            <span>病歷號：<input class="blank w10" data-f="mrn" aria-label="病歷號" /><span class="print-value" data-mirror="mrn"></span></span>
+            <span>姓名：<input class="blank w10" data-f="name" aria-label="姓名" /><span class="print-value" data-mirror="name"></span></span>
+          </div>
+        </td></tr></thead>
+        <tbody><tr><td>
+          <p class="cb-line"><label><input type="checkbox" data-f="anes" /> 麻醉訪視：請先於<span class="red">第一醫療大樓6樓</span>麻醉科完成麻醉訪視</label></p>
+
+          <h3>破卵針施打</h3>
+          <ol>
+            <li>買藥地點與時間：院內/醫院外指定藥局 (見藥卡)。</li>
+            <li>藥物須於<b>冰塊上攜帶、冰箱冷藏保存</b> (勿冷凍、勿高溫)。</li>
+            <li>注射時間：<span class="shade"><input class="blank w3" data-f="trigY" aria-label="注射年" /> 年 <input class="blank w2" data-f="trigM" aria-label="注射月" /> 月 <input class="blank w2" data-f="trigD" aria-label="注射日" /> 日 星期 <input class="blank w1" data-f="trigW" aria-label="注射星期" /> <input class="blank w2" data-f="trigH" aria-label="注射時（24小時制）" /> 時 <input class="blank w2" data-f="trigMin" aria-label="注射分" /> 分</span> ±10分鐘內完成 (晚上才能破卵勿提早！)</li>
+            <li>接受注射地點：<label><input type="checkbox" data-f="selfInject" /> 自行注射</label>；或於 <input type="checkbox" data-f="elsewhere" aria-label="於其他地點接受注射" /><input class="blank w10" data-f="injectPlace" aria-label="注射地點" /> 接受注射 (攜帶「此單」與「已繳費之注射單據」)。</li>
+            <li>劑量及途徑：</li>
+          </ol>
+          <p class="cb-line"><label><input type="checkbox" data-f="ovidrel" /> 克得諾 Ovidrel (盒裝)：</label><input class="blank w4" data-f="ovidrelMcg" aria-label="Ovidrel 劑量 mcg" /> mcg (250 mcg/支；<input class="blank w2" data-f="ovidrelVials" aria-label="Ovidrel 支數" />支)；皮下注射(SC)，下腹部(左或右)</p>
+          <p class="cb-line"><label><input type="checkbox" data-f="decapeptyl" /> 弟凱得 Decapeptyl：0.2 mg (0.1 mg/支；2 支)；皮下注射(SC)，左下腹與右下腹各 1 支</label></p>
+
+          <h3>破卵後用藥</h3>
+          <ul>
+            <li>破卵後：於 <span class="shade"><input class="blank w3" data-f="aftY" aria-label="炎達益年" /> 年 <input class="blank w2" data-f="aftM" aria-label="炎達益月" /> 月 <input class="blank w2" data-f="aftD" aria-label="炎達益日" /> 日</span> 三餐隨餐各兩顆「<span class="red">炎達益</span>」！(若不適可減為一顆)</li>
+            <li>「破」卵後下腹更為腫脹或下墜感為正常現象，即日起「勿劇烈運動」以避免卵巢扭轉。</li>
+          </ul>
+
+          <h3>取卵</h3>
+          <ul>
+            <li>前一天晚上 12 點後禁食：手術前 8 小時不吃東西、不喝水。</li>
+            <li>報到地點及時間：<span class="red">第一醫療大樓6F生殖中心</span>，<span class="shade"><input class="blank w3" data-f="ciY" aria-label="報到年" /> 年 <input class="blank w2" data-f="ciM" aria-label="報到月" /> 月 <input class="blank w2" data-f="ciD" aria-label="報到日" /> 日上午 <input class="blank w2" data-f="ciH" aria-label="報到時" /> 時 <input class="blank w2" data-f="ciMin" aria-label="報到分" /> 分</span>報到，開始術前必行程序 (術前準備→取卵手術→術後觀察，全程預計3-6小時，依個別狀況可能有差異)。</li>
+            <li>報到時交：<span class="red">Cefa信華注射液</span>(玻璃瓶藍蓋子，室溫儲存，術前預防性抗生素) 1 支給<span class="red">生殖中心</span>。</li>
+            <li>文獻曾提及之「取卵風險」：包括細菌感染、內出血、腸子等臟器受損。若有劇烈腹痛、發燒、心悸、頭暈等不適，請至本院急診就醫。</li>
+            <li>術後觀察期間若另有用藥 (視個人狀況而定)，會先請陪病者代繳費用領藥；其它費用則可待本人術後觀察完畢，離院前再處理。</li>
+          </ul>
+          <p class="cb-line"><label><input type="checkbox" data-f="spermDay" /> 先生當天取精：夫妻雙方務必攜帶<b>「身份證」正本</b>。</label><br />
+            <label><input type="checkbox" data-f="spermLabel" /> 並請告知先生：在每次取精 前後 皆務必確認精液標本瓶上有太太的姓名！</label></p>
+          <p class="cb-line"><label><input type="checkbox" data-f="language" /> 夫妻任一方若有聽或看不懂中文，或無法書寫繁體字，請載明</label> <input class="blank w14" data-f="languageNote" aria-label="語言或書寫註記" /> 。</p>
+          <p class="cb-line"><label><input type="checkbox" data-f="uroSperm" /> 泌尿科手術取精者：先生相關細節請依照泌尿科指示。</label></p>
+
+          <h3 class="new-page">取卵後</h3>
+          <p>以下藥物均為「取卵後(<input class="blank w5" data-f="postDay" aria-label="取卵後開始用藥日" />當天)」開始使用：</p>
+          <ol>
+            <li>抗生素：<label><input type="checkbox" data-f="abxDoxy" /> <span class="red">Doxynin 100mg/cap 得喜寧</span></label> / <label><input type="checkbox" data-f="abxCeph" /> <span class="red">Cephanmycin 適汎黴素膠囊</span></label>  口服 3 天/每日 <input class="blank w2" data-f="abxTimes" aria-label="抗生素每日次數" /> 次/每次 <input class="blank w2" data-f="abxCaps" aria-label="抗生素每次粒數" /> 粒 (必須按藥袋指示服完)</li>
+            <li>軟便胃藥：氧化鎂 Mag Oxide：口服 3 天/每日 4 次/每次 1 粒 (使解便不需用力；腹瀉可減量)</li>
+            <li>止痛藥： <span class="red">Acetal 愛舒疼</span>口服 3 天/每日 4 次/每次 1 粒 (此藥不會成癮，有痛即可服用請勿忍耐；<b>若有此藥無法減輕的腹痛，請至本院急診就醫並通知</b><b class="red">官方LINE</b>)。</li>
+          </ol>
+          <p class="cb-line"><label><input type="checkbox" data-f="dostinex" /> 過乳降 Dostinex (若&gt;15顆卵)：取卵日起每晚一顆，連續8天。</label></p>
+          <p class="cb-line"><label><input type="checkbox" data-f="fertCall" /> 取卵後隔天線上聯絡受精情形，視胚胎狀況決定冷凍日與值得冷凍之胚胎數目。</label></p>
+          <p>《先計劃何時植入胚胎，以決定冷凍幾個月、並安排植入胚胎前之子宮鏡或停經針》</p>
+          <ul>
+            <li>取卵後可多喝<span class="red">加水</span>稀釋 1:1 之運動飲料幫忙消腹脹，取卵&gt;15顆者請每天量體重並注意尿量，若每天體重上升大於1kg/天、或尿量明顯減少，則需住院打點滴較安全，待MC來腹脹方能全消。</li>
+            <li>取卵後 6-16 天 MC 會來 (該次MC量可能比平常多)，在MC來以前可能腹部較漲 (卵量愈多，漲感愈強)，MC結束後可回復運動。</li>
+          </ul>
+        </td></tr></tbody>
+      </table>`;
+
+    const EGG_DEFAULT_TRIGGER_HOURS  = 36;   // retrieval − 36 h = trigger shot
+    const EGG_DEFAULT_CHECKIN_MINUTES = 60;  // check in 60 min before retrieval
+    const OVIDREL_MCG_PER_VIAL = 250;
+    const WEEKDAY_ZH = ["日", "一", "二", "三", "四", "五", "六"];
+
+    // "2026-12-22T08:30" (from <input type="datetime-local">) → local Date
+    function parseLocalDateTime(value) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value || "");
+      if (!m) return null;
+      return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    }
+
+    function renderEggSheetTool(container, toolId) {
+      // --- Staff-only box (hidden when printing) ---
+      const staff = document.createElement("section");
+      staff.className = "staff-box";
+      staff.setAttribute("aria-label", "醫護試算區");
+
+      const staffTitle = document.createElement("h3");
+      staffTitle.textContent = "醫護試算區 — 列印時自動隱藏";
+
+      const staffGrid = document.createElement("div");
+      staffGrid.className = "staff-grid";
+
+      const retrieval = createNumberField(`${toolId}-retrieval`);
+      retrieval.label.textContent = "預計取卵時間";
+      retrieval.input.type = "datetime-local";
+      retrieval.input.step = 300;
+
+      const triggerHours = createNumberField(`${toolId}-hours`);
+      triggerHours.label.textContent = "破卵針在取卵前幾小時";
+      Object.assign(triggerHours.input, { min: 1, max: 72, step: 0.5 });
+
+      const checkinMinutes = createNumberField(`${toolId}-checkin`);
+      checkinMinutes.label.textContent = "報到在取卵前幾分鐘";
+      Object.assign(checkinMinutes.input, { min: 0, max: 600, step: 5 });
+      triggerHours.input.placeholder = String(EGG_DEFAULT_TRIGGER_HOURS);
+      checkinMinutes.input.placeholder = String(EGG_DEFAULT_CHECKIN_MINUTES);
+
+      const yearField = document.createElement("div");
+      yearField.className = "field";
+      const yearLabel = document.createElement("label");
+      yearLabel.htmlFor = `${toolId}-year`;
+      yearLabel.textContent = "年份寫法";
+      const yearSelect = document.createElement("select");
+      yearSelect.id = `${toolId}-year`;
+      for (const [value, text] of [["roc", "民國 (例：115)"], ["ad", "西元 (例：2026)"]]) {
+        yearSelect.append(new Option(text, value));
+      }
+      yearField.append(yearLabel, yearSelect);
+
+      staffGrid.append(retrieval.wrapper, triggerHours.wrapper, checkinMinutes.wrapper, yearField);
+
+      const staffNote = document.createElement("p");
+      staffNote.className = "field-hint";
+      staffNote.textContent =
+        "輸入預計取卵時間後，自動帶入破卵針注射時間（24 小時制）、炎達益日期、報到日期與時間，以及「取卵後(___當天)」。" +
+        "帶入後仍可直接在衛教單上修改。預計取卵時間不會出現在列印或 PDF 上。";
+
+      const warnings = document.createElement("ul");
+      warnings.className = "staff-warnings";
+      warnings.setAttribute("role", "status");
+      warnings.hidden = true;
+
+      staff.append(staffTitle, staffGrid, staffNote, warnings);
+
+      // --- Buttons ---
+      const buttons = document.createElement("div");
+      buttons.className = "button-row";
+      const printButton = document.createElement("button");
+      printButton.type = "button";
+      printButton.textContent = "列印衛教單 (Print / PDF)";
+      const resetButton = makeSecondaryButton("清除重填 (Reset)");
+      buttons.append(printButton, resetButton);
+
+      // --- The instruction sheet ---
+      const sheet = document.createElement("div");
+      sheet.className = "edu-sheet";
+      sheet.lang = "zh-Hant";
+      sheet.innerHTML = EGG_SHEET_HTML;   // constant markup, see above
+      const f = (name) => sheet.querySelector(`[data-f="${name}"]`);
+      for (const input of sheet.querySelectorAll("input.blank")) input.autocomplete = "off";
+
+      // 病歷號／姓名: copy into the plain-text spans used when printing.
+      const syncHeader = () => {
+        for (const span of sheet.querySelectorAll("[data-mirror]")) {
+          span.textContent = f(span.dataset.mirror).value;
+        }
+      };
+      f("mrn").addEventListener("input", syncHeader);
+      f("name").addEventListener("input", syncHeader);
+
+      container.append(staff, buttons, sheet);
+
+      // --- Filling in dates from the retrieval time ---
+      const yearText = (d) => String(yearSelect.value === "roc" ? d.getFullYear() - 1911 : d.getFullYear());
+      const pad2 = (n) => String(n).padStart(2, "0");
+
+      // Fills the 年/月/日 (and optionally 星期, 時, 分) blanks of one line.
+      function fillDate(prefix, d, { weekday = false, time = false } = {}) {
+        f(`${prefix}Y`).value = yearText(d);
+        f(`${prefix}M`).value = d.getMonth() + 1;
+        f(`${prefix}D`).value = d.getDate();
+        if (weekday) f(`${prefix}W`).value = WEEKDAY_ZH[d.getDay()];
+        if (time) {
+          f(`${prefix}H`).value = d.getHours();
+          f(`${prefix}Min`).value = pad2(d.getMinutes());
+        }
+      }
+
+      function recalculate() {
+        const start = parseLocalDateTime(retrieval.input.value);
+        const hours = Number(triggerHours.input.value);
+        const minutes = Number(checkinMinutes.input.value);
+        if (start && hours > 0 && minutes >= 0) {
+          // 破卵針: retrieval time minus the offset (36 h by default)
+          const trigger = new Date(start.getTime() - hours * 3600 * 1000);
+          fillDate("trig", trigger, { weekday: true, time: true });
+
+          // 炎達益: starts the calendar day after the trigger shot
+          const nextDay = new Date(trigger.getFullYear(), trigger.getMonth(), trigger.getDate() + 1);
+          fillDate("aft", nextDay);
+
+          // 報到: on the retrieval day, some minutes before retrieval
+          const checkin = new Date(start.getTime() - minutes * 60 * 1000);
+          fillDate("ci", checkin, { time: true });
+
+          // 取卵後(___當天): the retrieval date, e.g. 12/22
+          f("postDay").value = `${start.getMonth() + 1}/${start.getDate()}`;
+        }
+        updateWarnings();
+      }
+
+      // Gentle on-screen warnings, based on what is on the sheet now
+      // (so they also follow hand edits). Shown only in the staff box.
+      function updateWarnings() {
+        const messages = [];
+        const hourOf = (name) => {
+          const text = f(name).value.trim();
+          return /^\d{1,2}$/.test(text) ? Number(text) : null;
+        };
+        const timeText = (h, m) => `${h} 時 ${f(m).value || "00"} 分`;
+
+        const trigHour = hourOf("trigH");
+        if (trigHour !== null && (trigHour < 17 || trigHour > 23)) {
+          messages.push(`破卵針注射時間為 ${timeText(trigHour, "trigMin")}，不在晚上。衛教單註明「晚上才能破卵勿提早！」，請確認取卵時間或時數。`);
+        }
+        const ciHour = hourOf("ciH");
+        if (ciHour !== null && ciHour >= 12) {
+          messages.push(`報到時間為 ${timeText(ciHour, "ciMin")}，不在上午，但衛教單上印的是「上午」。`);
+        }
+        const start = parseLocalDateTime(retrieval.input.value);
+        if (start) {
+          const checkin = new Date(start.getTime() - Number(checkinMinutes.input.value || 0) * 60000);
+          if (checkin.getDate() !== start.getDate()) {
+            messages.push("報到時間落在取卵前一天，請確認報到時間。");
+          }
+        }
+
+        warnings.replaceChildren(...messages.map((text) => {
+          const li = document.createElement("li");
+          li.textContent = text;
+          return li;
+        }));
+        warnings.hidden = messages.length === 0;
+      }
+
+      for (const input of [retrieval.input, triggerHours.input, checkinMinutes.input, yearSelect]) {
+        input.addEventListener("input", recalculate);
+        input.addEventListener("change", recalculate);
+      }
+      for (const name of ["trigH", "trigMin", "ciH", "ciMin"]) {
+        f(name).addEventListener("input", updateWarnings);
+      }
+
+      // --- Linked fields on the sheet ---
+      // Ovidrel: choosing the number of vials fills in mcg (250 mcg/支)
+      // and ticks Ovidrel; the mcg can still be changed by hand.
+      f("ovidrelVials").addEventListener("input", () => {
+        const vials = Number(f("ovidrelVials").value);
+        if (vials > 0) {
+          f("ovidrelMcg").value = vials * OVIDREL_MCG_PER_VIAL;
+          f("ovidrel").checked = true;
+        }
+      });
+
+      // Pairs where ticking one unticks the other.
+      function makeExclusive(a, b) {
+        f(a).addEventListener("change", () => { if (f(a).checked) f(b).checked = false; });
+        f(b).addEventListener("change", () => { if (f(b).checked) f(a).checked = false; });
+      }
+      makeExclusive("selfInject", "elsewhere");   // 自行注射 / 或於 ___ 接受注射
+      makeExclusive("abxDoxy", "abxCeph");        // 得喜寧 / 適汎黴素
+
+      // Typing a place or a language note ticks its box.
+      f("injectPlace").addEventListener("input", () => {
+        if (f("injectPlace").value.trim()) {
+          f("elsewhere").checked = true;
+          f("selfInject").checked = false;
+        }
+      });
+      f("languageNote").addEventListener("input", () => {
+        if (f("languageNote").value.trim()) f("language").checked = true;
+      });
+
+      // --- Print and reset ---
+      printButton.addEventListener("click", () => {
+        const mrn = f("mrn").value.trim();
+        printSheetCard(container.closest(".tool-card"), mrn ? `取卵與破卵針衛教單_${mrn}` : "取卵與破卵針衛教單");
+      });
+
+      function resetAll() {
+        for (const input of sheet.querySelectorAll("input")) {
+          if (input.type === "checkbox") input.checked = false;
+          else input.value = "";
+        }
+        retrieval.input.value = "";
+        triggerHours.input.value = EGG_DEFAULT_TRIGGER_HOURS;
+        checkinMinutes.input.value = EGG_DEFAULT_CHECKIN_MINUTES;
+        yearSelect.value = "roc";
+        syncHeader();
+        updateWarnings();
+      }
+
+      resetButton.addEventListener("click", () => {
+        if (confirm("清除衛教單上所有填寫內容，重新填寫？")) {
+          resetAll();
+          f("mrn").focus();
+        }
+      });
+
+      resetAll();
+    }
+
+    /* ==========================================================
+       SHARED: PRINTING ONE INSTRUCTION SHEET
+       Each sheet card's Print button calls printSheetCard(card).
+       While the print dialog is open, that card has the class
+       .print-target and <body> has .has-print-target; the print
+       CSS (section 13) hides everything else, staff boxes included.
+       ========================================================== */
+    function markPrintTarget(card) {
+      for (const other of document.querySelectorAll(".print-target")) other.classList.remove("print-target");
+      card.classList.add("print-target");
+      document.body.classList.add("has-print-target");
+    }
+
+    function clearPrintTarget() {
+      for (const card of document.querySelectorAll(".print-target")) card.classList.remove("print-target");
+      document.body.classList.remove("has-print-target");
+    }
+
+    function printSheetCard(card, fileTitle) {
+      const previousTitle = document.title;
+      document.title = fileTitle;   // the suggested PDF file name
+      markPrintTarget(card);
+      window.addEventListener("afterprint", () => {
+        document.title = previousTitle;
+        clearPrintTarget();
+      }, { once: true });
+      window.print();
+    }
+
+    // Ctrl+P (without a Print button): print the sheet card worked on
+    // last. If no sheet has been used, the printout says to use a
+    // card's Print button (see CSS section 13).
+    let lastSheetCard = null;
+    document.addEventListener("focusin", (event) => {
+      const card = event.target.closest?.(".tool-card[data-printable]");
+      if (card) lastSheetCard = card;
+    });
+    window.addEventListener("beforeprint", () => {
+      if (!document.body.classList.contains("has-print-target") && lastSheetCard) {
+        markPrintTarget(lastSheetCard);
+        window.addEventListener("afterprint", clearPrintTarget, { once: true });
+      }
+    });
+
+    /* ==========================================================
+       TOOL: EMBRYO TRANSFER & MEDICATION INSTRUCTION SHEET
+       (胚胎植入與用藥衛教單產生器)
+       The sheet text is copied word for word from 植入.docx (in
+       this folder, 20 Dec 2026): red text (.red), underlines (<u>),
+       bold, lists, its 10 picture checkboxes and its □ boxes.
+       Two picture checkboxes in the Word file stand alone on empty
+       lines with no text; they are left out.
+
+       Blanks:
+         input.blank      typed blanks (doses, counts, notes)
+         input.picker     a date/time picker, shown as a small icon;
+                          its value is written into the matching
+                          .slot blanks, e.g. ___月___日 (see EtSlots)
+         .choice          circle-one words (上午/下午, AM/PM, place)
+
+       Staff box (never printed):
+         驗孕日 = transfer date + 11 days (D3) or + 9 days (D5),
+                  i.e. embryo day 14. Editable on the sheet.
+         同步代入黃體素開始日 copies one date into 第二階段 start,
+                  得胎隆, 優潔通, 陰道塞藥 and 黃體素油針; each can
+                  then be changed on its own.
+       ========================================================== */
+
+    // Small builders for the static sheet markup (no user data).
+    const etPick  = (id, type, label) => `<input type="${type}" class="picker" data-pick="${id}" aria-label="${label}" title="${label}" />`;
+    const etSlot  = (slot, wide = false) => `<span class="slot${wide ? " wide" : ""}" data-slot="${slot}"></span>`;
+    const etBlank = (name, width, label) => `<input class="blank ${width}" data-f="${name}" aria-label="${label}" />`;
+    const etBox   = (name, label) => `<input type="checkbox" data-f="${name}" aria-label="${label}" />`;
+    const etPickOne = (group, value, text) => `<span class="choice" data-group="${group}" data-v="${value}" role="button" tabindex="0" aria-pressed="false">${text}</span>`;
+    // ___月___日 filled from one date picker
+    const etMonthDay = (id, label) => `${etPick(id, "date", label)}${etSlot(`${id}.m`)}月${etSlot(`${id}.d`)}日`;
+    // ___:___ filled from one time picker (h12: 12-hour clock)
+    const etTime = (id, label, h12 = false) => `${etPick(id, "time", label)}${etSlot(`${id}.${h12 ? "h12" : "h"}`)}:${etSlot(`${id}.mm`)}`;
+
+    const ET_SHEET_HTML = `
+      <table class="edu-frame">
+        <thead><tr><td>
+          <div class="edu-header">
+            <span>病歷號 : <input class="blank w10" data-f="mrn" aria-label="病歷號" /><span class="print-value" data-mirror="mrn"></span></span>
+            <span>姓名 : <input class="blank w10" data-f="name" aria-label="姓名" /><span class="print-value" data-mirror="name"></span></span>
+          </div>
+        </td></tr></thead>
+        <tbody><tr><td>
+          <h3>解凍或植入日</h3>
+          <ul>
+            <li>當天夫妻雙方親自攜帶「個人身份證(正本)」<br />於 ${etTime("thaw", "解凍手續時間")} 至<span class="red">第一醫療大樓6樓</span>生殖醫學中心，辦理解凍胚胎手續，或拍正本正反面上傳官方line</li>
+          </ul>
+
+          <h3>植入日</h3>
+          <ul>
+            <li>植入日當天早上「該用的藥」、「該塞的藥」依醫囑使用。</li>
+            <li><span class="red">植入前一天中午前於第一醫療大樓</span> 1 樓抽血，抽血後<span class="red">通知官方LINE </span>。</li>
+            <li>當天攜帶500c.c.水瓶，於 ${etPickOne("ciAmPm", "am", "上午")}/${etPickOne("ciAmPm", "pm", "下午")} ${etTime("checkin", "植入日報到時間", true)}至生殖醫學中心報到。<br />報到後開始喝水脹尿。植入後<span class="red">休息15分鐘即</span>可離院。</li>
+            <li>植入後禁：木瓜、麻油、薏仁、非經合格中醫師所開立之中藥。<br />即日起服用白藜蘆醇、褪黑激素、聖潔莓者請停止使用。</li>
+            <li>植入後可日常活動，但停止運動。</li>
+          </ul>
+
+          <h3>第一階段用藥</h3>
+          <p>自${etMonthDay("s1", "第一階段用藥開始日")}起每天使用</p>
+          <p class="cb-line"><label>${etBox("s1Estrade", "益斯得")}益斯得 (Estrade)：口服，每日2次、每次</label>${etBlank("s1EstradeDose", "w2", "益斯得每次粒數")}粒</p>
+          <p class="cb-line"><label>${etBox("s1Bokey", "伯基")}伯基(Bokey): 口服，每日1次、每次1粒</label></p>
+          <p class="cb-line"><label>${etBox("s1Filgrastim", "惠爾血添注射劑")}惠爾血添注射劑 150 (Filgrastim 150 mcg): </label></p>
+
+          <div class="trigger-block">
+            <h3>(取卵日)破卵針施打 (克得諾 Ovidrel)+ (${etBlank("decapCount", "w2", "Decapeptyl 支數")}支Decapeptyl弟凱得)</h3>
+            <ol>
+              <li>開藥地點與時間：院內 (須於晚上 8:30 前)</li>
+              <li>藥物須於冰塊上攜帶、冰箱冷藏保存 (勿冷凍、勿高溫)</li>
+              <li>注射時間：${etPick("trigDate", "date", "破卵針注射日期")}${etSlot("trigDate.y", true)}年${etSlot("trigDate.m")}月${etSlot("trigDate.d")}日 晚上${etTime("trigTime", "破卵針注射時間（晚上）", true)} ( ${etTime("trigTime2", "括號內時間", true)} ${etPickOne("trigAmPm", "am", "AM 早上")} / ${etPickOne("trigAmPm", "pm", "PM 晚上")} )</li>
+              <li>注射地點：${etPickOne("trigPlace", "self", "自行注射")} / 或攜帶「此單」與「已繳費之注射單據」+健保卡或身分證 至<span class="red">${etPickOne("trigPlace", "ward", "6F產房")} / ${etPickOne("trigPlace", "room", "第一醫療大樓1樓注射室")}施打</span></li>
+              <li>注射劑量及途徑：克得諾 Ovidrel 250mcg (250mcg/支，1支)<b> +</b>(${etBlank("decapCount2", "w2", "Decapeptyl 支數")}支Decapeptyl弟凱得)，SC下腹部(左或右)皮下注射</li>
+              <li>注射完畢請傳訊息通知<span class="red">官方LINE</span>「破卵針${etBlank("trigDoneShot", "w3", "破卵針名稱")}針已於${etBlank("trigDoneTime", "w4", "注射完畢時間")}注射完畢」</li>
+            </ol>
+          </div>
+
+          <h3>第二階段用藥</h3>
+          <p>自 ${etMonthDay("s2", "第二階段用藥開始日")} 起，每天按以下用藥<b><u>直到驗孕</u></b></p>
+          <p>✱ 下列藥物 克得諾 Ovidrel 須<u>冷藏</u>，其它皆為<u>室溫陰涼乾燥處儲存</u>即可。</p>
+          <p class="cb-line"><label>${etBox("s2Estrade", "益斯得")} 益斯得 (Estrade)：繼續口服，每日 2 次、每次</label>${etBlank("s2EstradeDose", "w2", "益斯得每次粒數")}粒</p>
+          <p class="cb-line"><label>${etBox("s2Duph", "得胎隆")} 得胎隆 (Duphaston)：</label>自${etMonthDay("duph", "得胎隆開始日")}起，<u>12PM/20PM</u> 各${etBlank("duphCount", "w2", "得胎隆顆數")}顆。</p>
+          <p class="cb-line"><label>${etBox("s2Utro", "優潔通")} 優潔通 (Utrogestan)：</label>自${etMonthDay("utro", "優潔通開始日")}起，睡前${etBlank("utroCount", "w2", "優潔通顆數")}顆。</p>
+          <ul><li>陰道塞藥：自${etMonthDay("vag", "陰道塞藥開始日")}起開始使用 (先向醫師/諮詢師學習)。</li></ul>
+          <p class="cb-line"><label>${etBox("s2Crinone", "Crinone")} Crinone (快孕隆，凝膠)：每天<u>8AM/16PM</u>塞一支，塞後<span class="red">躺15分鐘後</span>即可走動幫助吸收。</label></p>
+          <p class="cb-line"><label>${etBox("s2Bokey", "伯基")} <span class="red">伯基 (Bokey)</span>：</label>自${etMonthDay("bokey", "伯基開始日")}起每天早上隨餐口服 1 粒，直至驗孕/產檢醫師決定</p>
+          <div class="keep-together">
+            <p class="cb-line"><label>${etBox("s2Arixtra", "愛栓通")} 愛栓通 (Arixtra)：</label>自${etMonthDay("arixtra", "愛栓通開始日")}起每天固定時段(不拘)，下腹部(左或右輪流)皮下注射</p>
+            <p class="indent">首次請持「此單」與「已繳費之注射單據」至<span class="red">6F生殖中心 / 第一醫療大樓1樓注射室</span>施打，後自行施打直到驗孕</p>
+          </div>
+          <p class="cb-line"><label>${etBox("s2Ovidrel", "克得諾")} 克得諾 (Ovidrel)：</label>於${etPick("ovi1", "date", "克得諾第 1 次日期")}${etSlot("ovi1.md", true)}、${etPick("ovi2", "date", "克得諾第 2 次日期")}${etSlot("ovi2.md", true)}、${etPick("ovi3", "date", "克得諾第 3 次日期")}${etSlot("ovi3.md", true)}固定時段(不拘)注射「1/3針」克得諾，下腹部(左或右) SC 皮下注射。</p>
+          <p class="cb-line"><label>${etBox("s2Prog", "黃體素油針")} 黃體素油針 (Progesterone)：</label>自${etMonthDay("prog", "黃體素油針開始日")}起每天固定時段(不拘)，${etBlank("progMg", "w3", "黃體素 mg")}mg(25mg/支，${etBlank("progVials", "w2", "黃體素支數")}支，抽成一針)，IM 肌肉注射。</p>
+
+          <p class="heading-line"><b class="heading">驗孕日</b>(${etMonthDay("test", "驗孕日")} 週${etSlot("test.w")})(此時或之前驗尿不準)</p>
+          <ul>
+            <li>當天 ${etTime("blood", "驗孕日抽血時間")} 前於<span class="red">第一醫療大樓</span>1樓抽血，1.5小時後於2樓婦產科門診 /6F生殖醫學中心看報告</li>
+          </ul>
+        </td></tr></tbody>
+      </table>`;
+
+    const ET_TEST_DAY_OFFSET = { D3: 11, D5: 9 };   // transfer → embryo day 14
+    const PROGESTERONE_MG_PER_VIAL = 25;
+    // Dates filled by "同步代入黃體素開始日"
+    const ET_SYNC_PICKERS = ["s2", "duph", "utro", "vag", "prog"];
+    // Picking a medication's date by hand ticks its box.
+    const ET_PICKER_BOX = {
+      duph: "s2Duph", utro: "s2Utro", vag: "s2Crinone", bokey: "s2Bokey",
+      arixtra: "s2Arixtra", ovi1: "s2Ovidrel", ovi2: "s2Ovidrel", ovi3: "s2Ovidrel", prog: "s2Prog",
+    };
+
+    function renderEmbryoTransferTool(container, toolId) {
+      // --- Staff-only box (hidden when printing) ---
+      const staff = document.createElement("section");
+      staff.className = "staff-box";
+      staff.setAttribute("aria-label", "醫護設定區");
+
+      const staffTitle = document.createElement("h3");
+      staffTitle.textContent = "醫護設定區 — 列印時自動隱藏";
+
+      // Row 1: transfer date, D3/D5 → pregnancy test date
+      const transfer = createNumberField(`${toolId}-transfer`);
+      transfer.label.textContent = "植入日期";
+      transfer.input.type = "date";
+      transfer.input.placeholder = "";
+
+      const dayChoice = document.createElement("div");
+      dayChoice.className = "field";
+      const dayLabel = document.createElement("label");
+      dayLabel.textContent = "胚胎天數";
+      const dayRow = document.createElement("div");
+      dayRow.className = "staff-choice";
+      dayRow.setAttribute("role", "radiogroup");
+      dayRow.setAttribute("aria-label", "胚胎天數");
+      const dayRadios = {};
+      for (const day of ["D3", "D5"]) {
+        const label = document.createElement("label");
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = `${toolId}-day`;
+        radio.value = day;
+        dayRadios[day] = radio;
+        label.append(radio, `${day} 植入`);
+        dayRow.append(label);
+      }
+      dayChoice.append(dayLabel, dayRow);
+
+      const yearField = document.createElement("div");
+      yearField.className = "field";
+      const yearLabel = document.createElement("label");
+      yearLabel.htmlFor = `${toolId}-year`;
+      yearLabel.textContent = "破卵針「___年」寫法";
+      const yearSelect = document.createElement("select");
+      yearSelect.id = `${toolId}-year`;
+      for (const [value, text] of [["roc", "民國 (例：115)"], ["ad", "西元 (例：2026)"]]) {
+        yearSelect.append(new Option(text, value));
+      }
+      yearField.append(yearLabel, yearSelect);
+
+      // Row 2: progesterone sync date + button
+      const syncDate = createNumberField(`${toolId}-sync`);
+      syncDate.label.textContent = "黃體素同步開始日";
+      syncDate.input.type = "date";
+      syncDate.input.placeholder = "";
+
+      const syncButtonField = document.createElement("div");
+      syncButtonField.className = "field";
+      const syncSpacer = document.createElement("label");
+      syncSpacer.textContent = "\u00a0";
+      syncSpacer.setAttribute("aria-hidden", "true");
+      const syncButton = makeSecondaryButton("同步代入黃體素開始日");
+      syncButtonField.append(syncSpacer, syncButton);
+
+      const grid = document.createElement("div");
+      grid.className = "staff-grid";
+      grid.append(transfer.wrapper, dayChoice, yearField, syncDate.wrapper, syncButtonField);
+
+      // Include the "(取卵日)破卵針施打" block when printing?
+      const includeRow = document.createElement("label");
+      includeRow.className = "staff-choice";
+      const includeTrigger = document.createElement("input");
+      includeTrigger.type = "checkbox";
+      includeRow.append(includeTrigger, "列印時包含「(取卵日)破卵針施打」區塊");
+
+      const result = document.createElement("p");
+      result.className = "staff-result";
+      result.setAttribute("role", "status");
+
+      const staffNote = document.createElement("p");
+      staffNote.className = "field-hint";
+      staffNote.textContent =
+        "衛教單上的日期與時間請按旁邊的小日曆／時鐘選取；「上午/下午」「AM/PM」及注射地點請點選圈起。" +
+        "同步代入後，每項藥物的日期仍可個別修改。";
+
+      staff.append(staffTitle, grid, includeRow, result, staffNote);
+
+      // --- Buttons ---
+      const buttons = document.createElement("div");
+      buttons.className = "button-row";
+      const printButton = document.createElement("button");
+      printButton.type = "button";
+      printButton.textContent = "列印植入衛教單 (Print / PDF)";
+      const resetButton = makeSecondaryButton("清除重填 (Reset)");
+      buttons.append(printButton, resetButton);
+
+      // --- The instruction sheet ---
+      const sheet = document.createElement("div");
+      sheet.className = "edu-sheet";
+      sheet.lang = "zh-Hant";
+      sheet.innerHTML = ET_SHEET_HTML;   // constant markup, see above
+      container.append(staff, buttons, sheet);
+
+      const f = (name) => sheet.querySelector(`[data-f="${name}"]`);
+      const picker = (id) => sheet.querySelector(`[data-pick="${id}"]`);
+      for (const input of sheet.querySelectorAll("input.blank")) input.autocomplete = "off";
+
+      // --- Writing picker values into their ___ slots ---
+      const pad2 = (n) => String(n).padStart(2, "0");
+      const parseDate = (value) => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || "");
+        return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+      };
+      const toDateValue = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+      // The text for each part of a picker's value, by slot name.
+      function slotTexts(input) {
+        if (!input.value) return {};
+        if (input.type === "date") {
+          const d = parseDate(input.value);
+          if (!d) return {};
+          return {
+            y: String(yearSelect.value === "roc" ? d.getFullYear() - 1911 : d.getFullYear()),
+            m: String(d.getMonth() + 1),
+            d: String(d.getDate()),
+            w: WEEKDAY_ZH[d.getDay()],
+            md: `${d.getMonth() + 1}/${d.getDate()}`,
+          };
+        }
+        const [h, mm] = input.value.split(":").map(Number);   // type="time", 24-hour
+        return { h: String(h), h12: String(h % 12 === 0 ? 12 : h % 12), mm: pad2(mm) };
+      }
+
+      function refreshSlots() {
+        for (const input of sheet.querySelectorAll("input.picker")) {
+          const texts = slotTexts(input);
+          for (const slot of sheet.querySelectorAll(`[data-slot^="${input.dataset.pick}."]`)) {
+            slot.textContent = texts[slot.dataset.slot.split(".")[1]] ?? "";
+          }
+        }
+        for (const span of sheet.querySelectorAll("[data-mirror]")) {
+          span.textContent = f(span.dataset.mirror).value;
+        }
+      }
+
+      // Clicking a ___ slot opens its picker.
+      sheet.addEventListener("click", (event) => {
+        const slot = event.target.closest(".slot");
+        if (!slot) return;
+        const input = picker(slot.dataset.slot.split(".")[0]);
+        try { input.showPicker(); } catch { input.focus(); }
+      });
+
+      // --- Circle-one choices ---
+      function setChoice(group, value) {
+        for (const choice of sheet.querySelectorAll(`.choice[data-group="${group}"]`)) {
+          const on = choice.dataset.v === value;
+          choice.classList.toggle("is-on", on);
+          choice.setAttribute("aria-pressed", String(on));
+        }
+      }
+      function toggleChoice(choice) {
+        setChoice(choice.dataset.group, choice.classList.contains("is-on") ? null : choice.dataset.v);
+      }
+      sheet.addEventListener("click", (event) => {
+        const choice = event.target.closest(".choice");
+        if (choice) toggleChoice(choice);
+      });
+      sheet.addEventListener("keydown", (event) => {
+        const choice = event.target.closest(".choice");
+        if (choice && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          toggleChoice(choice);
+        }
+      });
+
+      // A time picker next to 上午/下午 or AM/PM circles the right one.
+      const AMPM_FOR_PICKER = { checkin: "ciAmPm", trigTime2: "trigAmPm" };
+
+      // --- Reacting to edits on the sheet ---
+      sheet.addEventListener("change", (event) => {
+        const input = event.target;
+        if (input.matches("input.picker")) {
+          const box = ET_PICKER_BOX[input.dataset.pick];
+          if (box && input.value) f(box).checked = true;
+          const group = AMPM_FOR_PICKER[input.dataset.pick];
+          if (group && input.value) setChoice(group, Number(input.value.split(":")[0]) < 12 ? "am" : "pm");
+        }
+        refreshSlots();
+      });
+      sheet.addEventListener("input", refreshSlots);
+
+      // Progesterone: number of vials → mg (25 mg/支); mg stays editable.
+      f("progVials").addEventListener("input", () => {
+        const vials = Number(f("progVials").value);
+        if (vials > 0) {
+          f("progMg").value = vials * PROGESTERONE_MG_PER_VIAL;
+          f("s2Prog").checked = true;
+        }
+      });
+
+      // Decapeptyl count: the heading and item 5 show the same number.
+      f("decapCount").addEventListener("input", () => { f("decapCount2").value = f("decapCount").value; });
+
+      // --- Staff box: pregnancy test date ---
+      function selectedDay() {
+        return dayRadios.D3.checked ? "D3" : dayRadios.D5.checked ? "D5" : null;
+      }
+
+      function updateTestDate() {
+        const start = parseDate(transfer.input.value);
+        const day = selectedDay();
+        if (start && day) {
+          const offset = ET_TEST_DAY_OFFSET[day];
+          const test = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset);
+          picker("test").value = toDateValue(test);
+          result.textContent = `驗孕日：${test.getMonth() + 1}月${test.getDate()}日 週${WEEKDAY_ZH[test.getDay()]}` +
+            `（${day} 植入 + ${offset} 天 = 胚胎第 14 天），已帶入衛教單，可在單上修改。`;
+        } else {
+          result.textContent = start ? "請選擇 D3 或 D5 植入以計算驗孕日。" : "";
+        }
+        refreshSlots();
+      }
+
+      transfer.input.addEventListener("change", updateTestDate);
+      transfer.input.addEventListener("input", updateTestDate);
+      for (const radio of Object.values(dayRadios)) radio.addEventListener("change", updateTestDate);
+      yearSelect.addEventListener("change", refreshSlots);
+
+      // --- Staff box: progesterone sync ---
+      syncButton.addEventListener("click", () => {
+        if (!syncDate.input.value) {
+          result.textContent = "請先選擇黃體素同步開始日。";
+          syncDate.input.focus();
+          return;
+        }
+        for (const id of ET_SYNC_PICKERS) picker(id).value = syncDate.input.value;
+        refreshSlots();
+        const d = parseDate(syncDate.input.value);
+        result.textContent = `已將 ${d.getMonth() + 1}月${d.getDate()}日 帶入：第二階段用藥、得胎隆、優潔通、陰道塞藥、黃體素油針（可個別修改）。`;
+      });
+
+      // --- Staff box: include the trigger-shot block? ---
+      const triggerBlock = sheet.querySelector(".trigger-block");
+      includeTrigger.addEventListener("change", () => {
+        triggerBlock.classList.toggle("omit-print", !includeTrigger.checked);
+      });
+
+      // --- Print and reset ---
+      printButton.addEventListener("click", () => {
+        const mrn = f("mrn").value.trim();
+        printSheetCard(container.closest(".tool-card"), mrn ? `胚胎植入與用藥衛教單_${mrn}` : "胚胎植入與用藥衛教單");
+      });
+
+      function resetAll() {
+        for (const input of sheet.querySelectorAll("input")) {
+          if (input.type === "checkbox") input.checked = false;
+          else input.value = "";
+        }
+        for (const group of new Set([...sheet.querySelectorAll(".choice")].map((c) => c.dataset.group))) {
+          setChoice(group, null);
+        }
+        transfer.input.value = "";
+        syncDate.input.value = "";
+        dayRadios.D3.checked = false;
+        dayRadios.D5.checked = false;
+        yearSelect.value = "roc";
+        includeTrigger.checked = true;
+        triggerBlock.classList.remove("omit-print");
+        result.textContent = "";
+        refreshSlots();
+      }
+
+      resetButton.addEventListener("click", () => {
+        if (confirm("清除植入衛教單上所有填寫內容，重新填寫？")) {
+          resetAll();
+          f("mrn").focus();
+        }
+      });
+
+      resetAll();
+    }
+
+    /* ==========================================================
+       TOOL REGISTRY
+       To add a tool, append an object to this array:
+         id          – unique short name
+         icon        – an emoji (or any short text)
+         name        – card title
+         description – one or two sentences
+       and then ONE of:
+         render      – function(container, id) that builds an
+                       interactive UI inside the card, or
+         action      – function that runs when an "Open" button
+                       on the card is clicked
+       Optional:
+         wide        – true to make the card span the full width
+                       (useful for tables)
+         printable   – true for a printable sheet; its Print button
+                       calls printSheetCard(card)
+       ========================================================== */
+    const TOOLS = [
+      {
+        id: "unit-converter",
+        icon: "⚗️",
+        name: "Lab Unit Converter",
+        description: "Type in either field and the other one updates as you type.",
+        render: renderUnitConverter,
+      },
+      {
+        id: "countdown-timer",
+        icon: "⏱️",
+        name: "Countdown Timers",
+        description: "Run several labelled timers at once. Each one beeps and turns red when it reaches zero.",
+        render: renderTimerTool,
+      },
+      {
+        id: "translator",
+        icon: "🌐",
+        name: "Text Translator",
+        description: "Translate text with Claude Code running on this computer, then copy the result.",
+        render: renderTranslatorTool,
+      },
+      {
+        id: "cycle-milestones",
+        icon: "📅",
+        name: "Cycle Milestone Calculator",
+        description: "Enter a retrieval date or LMP to see the key dates of the cycle, each with its weekday.",
+        render: renderMilestoneTool,
+      },
+      {
+        id: "witness-checklist",
+        icon: "✅",
+        name: "Double-Witnessing Checklist",
+        description: "Tick each step as it's witnessed. The completion time is stamped when every step is done.",
+        render: renderWitnessTool,
+      },
+      {
+        id: "pgt-extractor",
+        icon: "🧬",
+        name: "PGT-A Report Extractor",
+        description: "Reads every PDF in the pgt-reports folder with Claude Code and lists each embryo's result. Saves pgt_results.csv for Excel.",
+        render: renderPgtTool,
+        wide: true,
+      },
+      {
+        id: "egg-retrieval-sheet",   // also used by the print CSS (section 13)
+        icon: "🖨️",
+        name: "取卵與破卵針衛教單產生器",
+        description: "Egg Retrieval & Trigger Instruction Sheet. Fill in the 取卵.docx handout, let the staff box work out the trigger and check-in times, then print it or save it as a PDF.",
+        render: renderEggSheetTool,
+        wide: true,
+        printable: true,
+      },
+      {
+        id: "embryo-transfer-sheet",
+        icon: "📋",
+        name: "胚胎植入與用藥衛教單產生器",
+        description: "Embryo Transfer & Medication Instruction Sheet. Fill in the 植入.docx handout, let the staff box work out the pregnancy test date and progesterone start dates, then print it or save it as a PDF.",
+        render: renderEmbryoTransferTool,
+        wide: true,
+        printable: true,
+      },
+    ];
+
+    /* ==========================================================
+       RENDERING
+       Builds one card per tool. Uses textContent (not innerHTML)
+       so tool text is never interpreted as HTML.
+       ========================================================== */
+    function createToolCard(tool) {
+      const card = document.createElement("article");
+      card.className = tool.wide ? "tool-card is-wide" : "tool-card";
+      card.dataset.toolId = tool.id;
+      if (tool.printable) card.dataset.printable = "";   // can be printed on its own
+
+      const icon = document.createElement("div");
+      icon.className = "icon";
+      icon.textContent = tool.icon;
+      icon.setAttribute("aria-hidden", "true");
+
+      const title = document.createElement("h2");
+      title.textContent = tool.name;
+
+      const desc = document.createElement("p");
+      desc.textContent = tool.description;
+
+      card.append(icon, title, desc);
+
+      if (tool.render) {
+        // Interactive tool: let it build its own UI inside the card
+        const body = document.createElement("div");
+        body.className = "tool-body";
+        tool.render(body, tool.id);
+        card.append(body);
+      } else if (tool.action) {
+        // Simple tool: a single "Open" button
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Open";
+        button.addEventListener("click", tool.action);
+        card.append(button);
+      }
+
+      return card;
+    }
+
+    function renderDashboard() {
+      const grid = document.getElementById("tool-grid");
+      grid.replaceChildren(...TOOLS.map(createToolCard));
+
+      const count = TOOLS.length;
+      document.getElementById("tool-count").textContent =
+        `${count} tool${count === 1 ? "" : "s"}`;
+    }
+
+    renderDashboard();
+  </script>
+</body>
+</html>
