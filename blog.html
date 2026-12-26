@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Research Digest</title>
+
+  <!--
+    Research Digest: one post per morning about a chosen topic.
+    "Get today's publication" asks the local helper (translator-helper.ps1)
+    to find, check and summarise one new paper; the helper then adds the
+    entry to this file, between the two POSTS markers further down, and
+    the page reloads. Older entries are never changed or removed.
+    The look matches dashboard.html (same design tokens).
+  -->
+
+  <style>
+    /* ==========================================================
+       1. Design tokens (same values as dashboard.html)
+       ========================================================== */
+    :root {
+      --bg:          #f5f6f8;
+      --surface:     #ffffff;
+      --border:      #e3e6eb;
+      --text:        #1c1f24;
+      --text-muted:  #626a76;
+      --accent:      #3b6ef5;
+      --accent-soft: #e8eefe;
+      --danger:      #d93636;
+      --success:     #1f8a4c;
+      --success-soft:#e6f4ec;
+      --warning:     #9a5b00;
+      --warning-soft:#fdf3e1;
+
+      --radius:     12px;
+      --shadow:      0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
+
+      --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:          #14161a;
+        --surface:     #1d2026;
+        --border:      #2c3038;
+        --text:        #e8eaee;
+        --text-muted:  #9aa1ad;
+        --accent:      #7d9cff;
+        --accent-soft: #252d45;
+        --danger:      #ff6b6b;
+        --success:     #4cc47f;
+        --success-soft:#1b2e23;
+        --warning:     #f0b54a;
+        --warning-soft:#3a2e17;
+        --shadow:     none;
+      }
+    }
+
+    /* ==========================================================
+       2. Base layout
+       ========================================================== */
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ==========================================================
+       3. Title bar and top menu (same as dashboard.html)
+       ========================================================== */
+    .title-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      padding: 16px 32px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-bar h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .top-nav {
+      display: flex;
+      gap: 4px;
+    }
+
+    .top-nav a {
+      padding: 6px 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: 8px;
+    }
+
+    .top-nav a:hover { color: var(--text); background: var(--bg); }
+
+    .top-nav a[aria-current="page"] {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .top-nav a:focus-visible,
+    button:focus-visible,
+    .btn-secondary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================
+       4. Panel with the topic and the "Get today's publication" button
+       ========================================================== */
+    .panel,
+    .post {
+      padding: 20px 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+
+    .muted { margin: 0; font-size: 0.9rem; color: var(--text-muted); }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+
+    .field label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .field input {
+      width: 100%;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .field input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+      border-color: transparent;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      padding: 8px 16px;
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover { filter: brightness(1.1); }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: none;
+    }
+
+    .btn-secondary {
+      display: inline-block;
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text);
+      text-decoration: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .helper-status { margin: 0; font-size: 0.875rem; color: var(--text-muted); }
+    .helper-status.is-error   { color: var(--danger); }
+    .helper-status.is-success { color: var(--success); }
+
+    /* Which candidates were checked, and why each was skipped */
+    .run-details {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .run-details summary { cursor: pointer; }
+    .run-details ol { margin: 8px 0 0; padding-left: 20px; }
+    .run-details li { margin-bottom: 4px; overflow-wrap: anywhere; }
+    .run-details p { margin: 8px 0 0; }
+
+    .rules {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================
+       5. Posts
+       ========================================================== */
+    .posts {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .post h2 {
+      margin: 6px 0 4px;
+      font-size: 1.15rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .post p { margin: 10px 0 0; }
+
+    .post-meta,
+    .post-source,
+    .post-check {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+
+    .post-source { margin-top: 0 !important; overflow-wrap: anywhere; }
+    .post a { color: var(--accent); }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--success);
+      background: var(--success-soft);
+      border-radius: 999px;
+    }
+
+    .badge.is-preprint { color: var(--warning); background: var(--warning-soft); }
+
+    .post-facts {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 4px 12px;
+      margin: 12px 0 0;
+      font-size: 0.9rem;
+    }
+
+    .post-facts dt { font-weight: 600; }
+    .post-facts dd { margin: 0; }
+
+    .lab-note {
+      padding: 10px 12px;
+      background: var(--accent-soft);
+      border-radius: 8px;
+    }
+
+    .post-check { padding-top: 10px; border-top: 1px solid var(--border); }
+
+    .posts-empty { text-align: center; }
+
+    @media (max-width: 600px) {
+      .title-bar, main { padding-left: 16px; padding-right: 16px; }
+      .post-facts { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="title-bar">
+    <h1>Research Digest</h1>
+    <nav class="top-nav" aria-label="Main menu">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="blog.html" aria-current="page">Blog</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Topic + "Get today's publication" -->
+    <section class="panel" aria-labelledby="panel-title">
+      <h2 id="panel-title">Today's publication</h2>
+      <p class="muted">One new paper each morning, found and checked by Claude Code through the local helper.</p>
+
+      <div class="field">
+        <label for="topic">Topic</label>
+        <input id="topic" type="text" maxlength="200" autocomplete="off" />
+      </div>
+
+      <div class="button-row" id="button-row">
+        <button type="button" id="get-today">Get today's publication</button>
+        <!-- The "Start helper" link is added here by the script -->
+      </div>
+      <!-- The helper status line is added here by the script -->
+
+      <details class="run-details" id="run-details" hidden>
+        <summary>What was checked</summary>
+        <ol id="run-checked"></ol>
+        <p id="run-notes"></p>
+      </details>
+
+      <details class="run-details">
+        <summary>How a paper is chosen</summary>
+        <ul class="rules">
+          <li>PubMed first (peer-reviewed papers with real abstracts), then journal and preprint feeds: ScienceDirect (Reproductive BioMedicine Online, Fertility and Sterility), Springer Nature, Frontiers, PLOS and arXiv.</li>
+          <li>Preprints only when the peer-reviewed pool is thin, and always labelled as preprints.</li>
+          <li>Only papers from the last 7 days that are on the topic and not already on this blog (same DOI or title).</li>
+          <li>The DOI must resolve and the landing page must show the same title; a 404 or a different title rules a paper out and the next one is tried.</li>
+          <li>The entry is written from the abstract only and names the study size and at least one limitation.</li>
+          <li>If nothing new qualifies, nothing is posted. An older paper is never repeated.</li>
+          <li>A run takes a few minutes and uses your Claude Code allowance.</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- Posts, newest first. The helper inserts each new entry right
+         after the POSTS:START marker. Don't remove or rename the
+         markers. -->
+    <section class="posts" id="posts" aria-label="Posts">
+      <!-- POSTS:START -->
+      <article class="post" data-date="2026-12-20" data-doi="10.1038/s41443-026-01395-5" data-title="Artificial intelligence in male reproductive medicine: applications in semen analysis, sperm selection, and sperm retrieval-a structured narrative review.">
+        <div class="post-meta"><time datetime="2026-12-20">Sunday 20 December 2026</time> &middot; AI in assisted reproduction <span class="badge">Peer-reviewed</span></div>
+        <h2>Artificial intelligence in male reproductive medicine: applications in semen analysis, sperm selection, and sperm retrieval-a structured narrative review.</h2>
+        <p class="post-source">International journal of impotence research &middot; added to PubMed 14 Dec 2026 &middot; PMID 43187695<br /><a href="https://doi.org/10.1038/s41443-026-01395-5" target="_blank" rel="noopener noreferrer">https://doi.org/10.1038/s41443-026-01395-5</a></p>
+        <p>This structured narrative review looks at how artificial intelligence, including machine learning and deep learning, is being applied to semen analysis, sperm functional assessment, motility evaluation, and sperm selection and retrieval for ICSI or microTESE. The authors ran a focused PubMed search in October 2025 and selected 36 studies for narrative synthesis. Reported accuracy for sperm morphology classification rose from about 80% in early convolutional neural network models to over 97% in recent transformer-autoencoder systems. AI-integrated sperm chromatin dispersion tests and quantitative phase microscopy agreed with manual methods (correlation up to r = 0.97), and smartphone-based deep learning motility platforms correlated with expert evaluation at r = 0.90. In sperm selection, AI detection cut identification time by 99.95% compared with embryologists, real-time selection tools were non-inferior to expert operators, and one clinical pregnancy has been reported with an AI-guided microfluidic platform, although the authors note that most models are still proof-of-concept and need multicentre validation.</p>
+        <dl class="post-facts">
+          <dt>Study size</dt><dd>36 studies included in the narrative synthesis</dd>
+          <dt>Limitation</dt><dd>This is a narrative review based on a single-database (PubMed) search, and the authors state that most of the included models are still proof-of-concept and lack multicentre validation.</dd>
+        </dl>
+        <p class="lab-note"><strong>For the lab:</strong> AI tools for sperm morphology, DNA fragmentation, motility and ICSI sperm selection show good agreement with manual or expert assessment in early studies, but according to this review they are not yet ready for routine clinical use until multicentre validation and standardised reporting are in place.</p>
+        <p class="post-check">Citation checked 2026-12-20: the DOI resolved and the landing-page title matched, checked by the helper. Written from the abstract only (PubMed).</p>
+      </article>
+      <!-- POSTS:END -->
+      <p class="muted posts-empty" id="posts-empty">No posts yet. Click "Get today's publication" to add the first one.</p>
+    </section>
+  </main>
+
+  <!-- Secret token for the local helper (created by install-translator-button.cmd) -->
+  <script src="translator-token.js"></script>
+
+  <script>
+    /* ==========================================================
+       LOCAL HELPER CONNECTION
+       Same helper and token as the dashboard's translator:
+         Page --(request + token)--> http://localhost:8765 --> claude -p
+       ========================================================== */
+    const HELPER_URL       = "http://localhost:8765";
+    const HELPER_START_URL = "labtranslator://start";    // registered by the installer
+    const HELPER_TOKEN     = window.TRANSLATOR_TOKEN;    // from translator-token.js
+
+    const RUN_TIMEOUT_MS = 20 * 60 * 1000;   // a search can take several minutes
+
+    function fetchWithTimeout(url, options, ms) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      return fetch(url, { ...options, signal: controller.signal })
+        .finally(() => clearTimeout(timer));
+    }
+
+    async function isHelperRunning() {
+      try {
+        const res = await fetchWithTimeout(`${HELPER_URL}/health`, {}, 2000);
+        return res.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    /* ==========================================================
+       PAGE SETUP
+       ========================================================== */
+    const DEFAULT_TOPIC   = "AI in assisted reproduction";
+    const TOPIC_KEY       = "researchDigest.topic";       // localStorage
+    const LAST_RESULT_KEY = "researchDigest.lastResult";  // sessionStorage, survives the reload
+
+    const topicInput = document.getElementById("topic");
+    const getButton  = document.getElementById("get-today");
+    const buttonRow  = document.getElementById("button-row");
+    const details    = document.getElementById("run-details");
+    const checkedList= document.getElementById("run-checked");
+    const notesLine  = document.getElementById("run-notes");
+
+    // "Start helper" link and status line
+    const startLink = document.createElement("a");
+    startLink.className = "btn-secondary";
+    startLink.href = HELPER_START_URL;
+    startLink.textContent = "Start helper";
+    startLink.hidden = true;
+    buttonRow.append(startLink);
+
+    const status = document.createElement("p");
+    status.className = "helper-status";
+    status.setAttribute("role", "status");
+    buttonRow.after(status);
+
+    function setStatus(message, kind = "") {
+      status.textContent = message;
+      status.classList.toggle("is-error", kind === "error");
+      status.classList.toggle("is-success", kind === "success");
+    }
+
+    // Topic: remembered in this browser; default if empty.
+    topicInput.value = localStorage.getItem(TOPIC_KEY) || DEFAULT_TOPIC;
+    topicInput.addEventListener("change", () => {
+      const topic = topicInput.value.trim();
+      if (!topic || topic === DEFAULT_TOPIC) {
+        localStorage.removeItem(TOPIC_KEY);
+        topicInput.value = topic || DEFAULT_TOPIC;
+      } else {
+        localStorage.setItem(TOPIC_KEY, topic);
+      }
+    });
+
+    // Today's date as YYYY-MM-DD in local time (matches data-date on posts).
+    function todayIso() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    const posts = document.querySelectorAll("#posts .post");
+    document.getElementById("posts-empty").hidden = posts.length > 0;
+    const postedToday = [...posts].some((p) => p.dataset.date === todayIso());
+
+    let online  = false;
+    let running = false;
+
+    function updateControls() {
+      startLink.hidden = online || !HELPER_TOKEN;
+      getButton.disabled = running || !online || postedToday;
+      topicInput.disabled = running;
+    }
+
+    function showIdleStatus() {
+      if (!HELPER_TOKEN) {
+        setStatus("Setup needed: double-click install-translator-button.cmd in this folder once, then reload this page.", "error");
+      } else if (postedToday) {
+        setStatus("Today's publication is already on the blog. Come back tomorrow morning.");
+      } else if (online) {
+        setStatus("Helper ready.");
+      } else {
+        setStatus("The helper isn't running. Click Start helper.");
+      }
+    }
+
+    async function checkHelper() {
+      online = await isHelperRunning();
+      updateControls();
+      return online;
+    }
+
+    // After "Start helper" is clicked, check once a second for up to 30 s.
+    let pollTimer = null;
+    startLink.addEventListener("click", () => {
+      setStatus("Starting the helper… If your browser asks whether to open it, allow it.");
+      clearTimeout(pollTimer);
+      let tries = 0;
+      const poll = async () => {
+        tries += 1;
+        if (await checkHelper()) showIdleStatus();
+        else if (tries >= 30) setStatus("The helper didn't start. Run install-translator-button.cmd again, then reload this page.", "error");
+        else pollTimer = setTimeout(poll, 1000);
+      };
+      pollTimer = setTimeout(poll, 1000);
+    });
+
+    // Shows which candidates were checked and the search notes.
+    function showRunDetails(result) {
+      checkedList.replaceChildren();
+      for (const item of result.checked || []) {
+        const li = document.createElement("li");
+        li.textContent = `${item.title} (${item.doi || "no DOI"}): ${item.outcome}`;
+        checkedList.append(li);
+      }
+      notesLine.textContent = result.notes ? `Search notes: ${result.notes}` : "";
+      details.hidden = !(result.checked?.length || result.notes);
+    }
+
+    /* ==========================================================
+       "GET TODAY'S PUBLICATION"
+       ========================================================== */
+    getButton.addEventListener("click", async () => {
+      const topic = topicInput.value.trim() || DEFAULT_TOPIC;
+      topicInput.value = topic;
+
+      running = true;
+      updateControls();
+      details.hidden = true;
+      const started = Date.now();
+      const tick = () => {
+        const s = Math.round((Date.now() - started) / 1000);
+        setStatus(`Searching and checking citations… ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} (usually 2–6 minutes)`);
+      };
+      tick();
+      const ticker = setInterval(tick, 1000);
+
+      try {
+        let res;
+        try {
+          res = await fetchWithTimeout(`${HELPER_URL}/blog-digest`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Translator-Token": HELPER_TOKEN },
+            body: JSON.stringify({ topic }),
+          }, RUN_TIMEOUT_MS);
+        } catch (err) {
+          if (err.name === "AbortError") throw new Error("The helper took too long, so the request was cancelled.");
+          online = false;
+          throw new Error("Couldn't reach the helper. Click Start helper, then try again.");
+        }
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(result.error || `The helper answered with error ${res.status}.`);
+
+        if (result.status === "posted") {
+          // Reload to show the new entry, which the helper wrote into this file.
+          sessionStorage.setItem(LAST_RESULT_KEY, JSON.stringify(result));
+          location.reload();
+          return;
+        }
+        setStatus(result.message || "Nothing new qualifies today.", result.status === "none" ? "" : "success");
+        showRunDetails(result);
+      } catch (err) {
+        setStatus(err.message, "error");
+      } finally {
+        clearInterval(ticker);
+        running = false;
+        updateControls();
+      }
+    });
+
+    /* ==========================================================
+       ON LOAD
+       ========================================================== */
+    updateControls();
+    const last = sessionStorage.getItem(LAST_RESULT_KEY);
+    sessionStorage.removeItem(LAST_RESULT_KEY);
+
+    if (last) {
+      // Just reloaded after a new entry was added.
+      const result = JSON.parse(last);
+      setStatus(result.message || "Today's publication was added.", "success");
+      showRunDetails(result);
+      checkHelper();
+    } else if (HELPER_TOKEN) {
+      setStatus("Checking for the helper…");
+      checkHelper().then(showIdleStatus);
+    } else {
+      showIdleStatus();
+    }
+  </script>
+</body>
+</html>
